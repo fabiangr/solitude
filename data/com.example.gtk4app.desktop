@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=GTK4 Demo App
+Comment=A demonstration GTK 4.0 application for GNOME
+Exec=gtk4app
+Terminal=false
+Type=Application
+Categories=Utility;Education;
+Keywords=GTK;GNOME;Demo;
+Icon=dialog-information
+StartupWMClass=GTK4DemoApp

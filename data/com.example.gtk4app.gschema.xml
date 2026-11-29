@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="com.example.gtk4app" path="/com/example/gtk4app/">
+    <key name="window-size" type="(ii)">
+      <default>(800, 600)</default>
+      <summary>Last window size</summary>
+      <description>The last size of the main window</description>
+    </key>
+  </schema>
+</schemalist>
