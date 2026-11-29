@@ -1,4 +1,4 @@
-# Solitaire - GNOME Desktop
+# solitude - GNOME Desktop
 
 Eine Solitaire-Spiel-Implementierung für den GNOME-Desktop unter Verwendung von GTK 4.0 und libadwaita.
 
@@ -31,8 +31,8 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 solitude/
 ├── .venv/                    # Python virtuelle Umgebung
 ├── data/                     # Konfigurations- und Ressourcen-Dateien
-│   ├── com.example.gtk4app.gschema.xml  # GSettings Schema
-│   ├── com.example.gtk4app.desktop      # .desktop Datei für Menüs
+│   ├── com.example.solitude.gschema.xml  # GSettings Schema
+│   ├── com.example.solitude.desktop      # .desktop Datei für Menüs
 │   ├── gsrc.gresource.xml               # GResource Konfiguration
 │   └── ui/main.ui                       # UI-Definition (Glade/GTK)
 ├── (interne Notizen)         # nicht öffentlich
@@ -43,7 +43,7 @@ solitude/
 │   └── progress.md
 ├── meson.build               # Build-System Konfiguration
 └── src/
-    └── gtk4app/
+    └── solitude/
         ├── __init__.py
         └── main.py           # Hauptanwendungscode
 ```
@@ -75,7 +75,7 @@ Alternativ kann die Anwendung auch direkt mit meson gebaut und installiert werde
 ```bash
 meson setup builddir
 meson compile -C builddir
-./builddir/gtk4app
+./builddir/solitude
 ```
 
 ## Entwicklungs-Roadmap (Iterationen)

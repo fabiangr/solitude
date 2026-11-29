@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=solitude
+Comment=A Solitaire game for GNOME Desktop
+Exec=solitude
+Terminal=false
+Type=Application
+Categories=Game;Education;
+Keywords=Solitaire;GNOME;Card Game;
+Icon=dialog-information
+StartupWMClass=solitude

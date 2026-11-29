@@ -1,4 +1,4 @@
-project('gtk4app', 'Python', 'C',
+project('solitude', 'Python', 'C',
     version: '1.0.0',
     language: 'c',
 )
@@ -24,20 +24,20 @@ rsrc_compile = configure_file(
 gtkresource = new_resource('gsrc.gresource', rsrc_compile)
 
 # Install the GSettings schema
-gschema_in = 'data/com.example.gtk4app.gschema.xml'
+gschema_in = 'data/com.example.solitaire.gschema.xml'
 gschema_compile = configure_file(
     input: gschema_in,
-    output: 'com.example.gtk4app.gschema.xml',
+    output: 'com.example.solitaire.gschema.xml',
 )
 install_data(
     gschema_compile,
     install_dir: join_paths(get_option('prefix'), 'share', 'glib-2.0', 'schemas'),
-    filename: 'com.example.gtk4app.gschema.xml',
+    filename: 'com.example.solitaire.gschema.xml',
 )
 
 # Create executable
 executable = executable(
-    'gtk4app',
+    'solitude',
     'src/gtk4app/main.py',
     install: true,
     dependencies: [gtk_dep, adwaita_dep, gschema_dep, py],

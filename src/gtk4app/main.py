@@ -14,7 +14,7 @@ class MyApp(Adw.Application):
 
     def __init__(self):
         super().__init__(
-            application_id="com.example.gtk4app",
+            application_id="com.example.solitude",
             flags=Gio.ApplicationFlags.FLAGS_NONE,
         )
 
@@ -45,7 +45,7 @@ class MyApp(Adw.Application):
     def on_about_activate(self, widget, data=None):
         """Show the about dialog."""
         about_dialog = Adw.AboutDialog()
-        about_dialog.set_application_name("GTK4 Demo App")
+        about_dialog.set_application_name("solitude")
         about_dialog.set_version("1.0.0")
         about_dialog.set_authors(["Your Name"])
         about_dialog.set_website("https://example.com", "Website")
@@ -68,7 +68,7 @@ class MyWindow(Gtk.Window):
     """The main application window."""
 
     def __init__(self, application):
-        super().__init__(application=application, title="GTK4 Demo")
+        super().__init__(application=application, title="solitude")
         self.set_default_size(800, 600)
 
         # Set up the main content area using libadwaita
@@ -105,10 +105,10 @@ class MyWindow(Gtk.Window):
         # Content label
         label = Gtk.Label()
         label.set_label(
-            "Willkommen bei Solitaire!\n\n"
-            "Ein Solitaire-Spiel für den GNOME Desktop.\n"
+            "Willkommen bei solitude!\n\n"
+            "Ein Karten-Spiel für den GNOME Desktop.\n"
             "Verwenden Sie die Buttons zum Steuern des Spiels."
-        )
+)
         label.set_wrap(True)
         label.set_xalign(0.5)
         label.set_yalign(0.5)
