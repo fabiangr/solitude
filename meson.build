@@ -45,9 +45,9 @@ executable = executable(
 
 # Associate the .desktop file
 data(
-    'data/com.example.gtk4app.desktop',
+    'data/com.example.solitude.desktop',
     install_dir: join_paths(get_option('prefix'), 'share', 'applications'),
-    install_filenames: ['com.example.gtk4app.desktop'],
+    install_filenames: ['com.example.solitude.desktop'],
 )
 
 # Install the GResource

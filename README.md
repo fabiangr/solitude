@@ -52,9 +52,16 @@ solitude/
 
 ### Voraussetzungen
 
+Die Anwendung wurde unter Ubuntu/Debian und Fedora getestet. Wähle die entsprechende Befehlszeile für dein Distribution:
+
+**Ubuntu/Debian:**
 ```bash
-# System-Pakete installieren
 sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 glib-compile-schemas
+```
+
+**Fedora:**
+```bash
+sudo dnf install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 glib2-devel
 ```
 
 ### Ausführen
