@@ -86,38 +86,33 @@ class MyWindow(Gtk.Window):
 
         # Header bar
         header_bar = Adw.HeaderBar()
-        header_bar.set_title_widget(Gtk.Label(label="GTK 4 Demo"))
+        header_bar.set_title_widget(Gtk.Label(label="Solitaire"))
         self.set_titlebar(header_bar)
 
-        # Toolbar
-        toolbar = Gtk.ToolBar()
-        toolbar.set_toolbar_style(Gtk.ToolbarStyle.BOTH_HORIZONTAL)
-        box.append(toolbar)
+        # Replace ToolBar with a box acting as a toolbar
+        toolbar_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        toolbar_box.set_margin_top(6)
+        toolbar_box.set_margin_bottom(6)
+        toolbar_box.set_margin_start(6)
+        toolbar_box.set_margin_end(6)
+        box.append(toolbar_box)
 
-        # File menu action via toolbar
-        new_action = Gio.SimpleAction.new("new", None)
-        new_action.connect("activate", self.on_new_activate)
-        self.add_action(new_action)
-
-        new_tool_button = Gtk.ToolButton.newfrom_resource("/actions/new", None)
-        new_tool_button.set_action_name("app.new")
-        toolbar.insert(tool_item=new_tool_button, before=None)
+        # New action button
+        new_button = Gtk.Button(label="Neu")
+        new_button.connect("clicked", self.on_new_activate)
+        toolbar_box.append(new_button)
 
         # Content label
         label = Gtk.Label()
         label.set_label(
-            "Willkommen bei GTK 4.0!\n\n"
-            "Dies ist ein Grundgerüst für GNOME Desktop Anwendungen.\n"
-            "Verwenden Sie libadwaita für native Widgets und adaptive Layouts."
+            "Willkommen bei Solitaire!\n\n"
+            "Ein Solitaire-Spiel für den GNOME Desktop.\n"
+            "Verwenden Sie die Buttons zum Steuern des Spiels."
         )
         label.set_wrap(True)
         label.set_xalign(0.5)
         label.set_yalign(0.5)
         box.append(label)
-
-        # Status bar
-        status_bar = Gtk.StatusBar()
-        box.append(status_bar)
 
     def on_new_activate(self, widget, data=None):
         """Handle new file action."""
