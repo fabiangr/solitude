@@ -2,9 +2,10 @@
 """Cairo-gezeichnetes Karten-Widget für solitude (Iteration 2, 2026-11-30).
 
 Zeichnet einzelne Spielkarten in Poker-Proportionen: weiße Fläche mit
-abgerundeten Ecken, Eck-Indizes (Rang + Suit) oben links und um 180°
-gedreht unten rechts, großes Suit-Symbol in der Bildmitte. Verdeckte
-Karten erhalten einen Kartenrücken (dunkelrotes Feld mit Karo-Muster).
+abgerundeten Ecken, Rang-Indizes oben links und um 180° gedreht unten
+rechts, Suit-Symbole jeweils gegenüber in den freien Ecken (ebenfalls
+gedreht), großes Suit-Symbol in der Bildmitte. Verdeckte Karten
+erhalten einen Kartenrücken (dunkelrotes Feld mit Karo-Muster).
 Leere Stapelplätze erscheinen als halbtransparente Slots mit
 gestricheltem Rand und heben sich so von echten Karten ab.
 
@@ -48,13 +49,12 @@ SLOT_BORDER = (0.35, 0.37, 0.40)
 SLOT_BORDER_ALPHA = 0.85
 SLOT_DASH = (4, 3)              # Strich-/Lückenlänge des Slot-Rands
 
-# Eck-Indizes: Position, Schriftgröße, Versatz Rang → Suit, Symbolgröße
+# Eck-Indizes: Zahlenpositionen und Suit-Symbole in den freien Ecken
 INDEX_FONT_SIZE = 14
 INDEX_X = 7
-INDEX_Y = 18
-INDEX_GAP_X = 5
-INDEX_GAP_Y = 13
-INDEX_SUIT_SIZE = 5.5
+INDEX_Y = 18           # Grundlinie des Rang-Texts
+INDEX_CAP_HEIGHT = 10  # Ziffernhöhe (vertikale Ausrichtung des Symbols)
+INDEX_SUIT_SIZE = 5    # halbe Kantenlänge des Eck-Symbols
 CENTER_SUIT_SIZE = 12
 
 
@@ -144,37 +144,60 @@ class CardWidget(Gtk.DrawingArea):
         cr.stroke()
 
     def _draw_front(self, cr, card: Card, width: int, height: int) -> None:
-        """Vorderseite: Eck-Indizes und großes Suit-Symbol."""
+        """Vorderseite: Eck-Indizes und großes Suit-Symbol.
+
+        Die Rang-Zahlen sitzen oben links und unten rechts (um 180°
+        gedreht); die Suit-Symbole jeweils gegenüber in den freien
+        Ecken — unten ebenfalls gedreht.
+        """
         color = RED if card.color == "red" else BLACK
         cr.set_source_rgb(*color)
         cr.select_font_face(
             "Sans", cairo.FontSlant.NORMAL, cairo.FontWeight.BOLD
         )
+        cr.set_font_size(INDEX_FONT_SIZE)
 
-        # Index oben links: Rang-Text über Suit-Symbol
+        # Zahl oben links
         cr.save()
         cr.translate(INDEX_X, INDEX_Y)
-        self._draw_index(cr, card)
+        cr.show_text(card.rank)
         cr.restore()
 
-        # Index unten rechts, um 180° gedreht
+        # Suit-Symbol oben rechts in der freien Ecke
+        cr.save()
+        self._draw_suit_symbol(
+            cr,
+            card.suit,
+            INDEX_SUIT_SIZE,
+            cx=width - INDEX_X - INDEX_SUIT_SIZE,
+            cy=INDEX_Y - INDEX_CAP_HEIGHT / 2,
+        )
+        cr.restore()
+
+        # Zahl unten rechts, um 180° gedreht
         cr.save()
         cr.translate(width - INDEX_X, height - INDEX_Y)
         cr.rotate(math.pi)
-        self._draw_index(cr, card)
+        cr.show_text(card.rank)
+        cr.restore()
+
+        # Suit-Symbol unten links in der freien Ecke, um 180° gedreht
+        cr.save()
+        cr.translate(INDEX_X, height - INDEX_Y)
+        cr.rotate(math.pi)
+        self._draw_suit_symbol(
+            cr,
+            card.suit,
+            INDEX_SUIT_SIZE,
+            cx=-INDEX_SUIT_SIZE,
+            cy=-INDEX_CAP_HEIGHT / 2,
+        )
         cr.restore()
 
         # Großes Suit-Symbol in der Bildmitte
         self._draw_suit_symbol(
             cr, card.suit, CENTER_SUIT_SIZE, width / 2, height / 2
         )
-
-    def _draw_index(self, cr, card: Card) -> None:
-        """Zeichnet Rang-Text mit Suit-Symbol darunter (aktuelle Transform)."""
-        cr.set_font_size(INDEX_FONT_SIZE)
-        cr.show_text(card.rank)
-        cr.translate(INDEX_GAP_X, INDEX_GAP_Y)
-        self._draw_suit_symbol(cr, card.suit, INDEX_SUIT_SIZE)
 
     def _draw_back(self, cr, width: int, height: int) -> None:
         """Kartenrücken: dunkelrotes Innenfeld mit hellem Karo-Muster."""
