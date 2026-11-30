@@ -170,17 +170,28 @@ class CardWidget(Gtk.DrawingArea):
         cr.close_path()
 
     def _club_path(self, cr):
-        """♣ — drei Kreise plus geschwungenem Stiel."""
+        """♣ — drei Kreise plus geschwungenem Stiel.
+
+        Alle Teilpfade müssen in dieselbe Rotationsrichtung laufen:
+        Nach der Nonzero-Winding-Fill-Rule hebt sich entgegengesetzter
+        Umlaufsinn in Überlappungen auf und stanzt sie als weiße
+        Lücken aus. Der Stiel läuft daher wie die arc()-Kreise im
+        Uhrzeigersinn, beginnt mit verdeckter Oberkante im Kopfkreis
+        (sonst bliebe dort eine weiße Querlinie) und füllt die Mitte
+        zwischen den Seitenkreisen.
+        """
         r = 0.42
         cr.new_sub_path()
-        cr.arc(0.0, -0.48, r, 0, 2 * math.pi)      # Kopf
+        cr.arc(0.0, -0.46, r, 0, 2 * math.pi)      # Kopf
         cr.new_sub_path()
-        cr.arc(-0.48, 0.10, r, 0, 2 * math.pi)     # links
+        cr.arc(-0.44, 0.14, r, 0, 2 * math.pi)     # links
         cr.new_sub_path()
-        cr.arc(0.48, 0.10, r, 0, 2 * math.pi)      # rechts
-        cr.move_to(-0.26, 0.0)
-        cr.curve_to(-0.26, 0.50, -0.10, 0.70, 0.0, 1.0)
-        cr.curve_to(0.10, 0.70, 0.26, 0.50, 0.26, 0.0)
+        cr.arc(0.44, 0.14, r, 0, 2 * math.pi)      # rechts
+        # Stiel: oben im Kopfkreis verankert (Oberkante dort verdeckt)
+        cr.move_to(-0.26, -0.28)
+        cr.line_to(0.26, -0.28)
+        cr.curve_to(0.26, 0.46, 0.10, 0.70, 0.0, 1.0)
+        cr.curve_to(-0.10, 0.70, -0.26, 0.46, -0.26, -0.28)
         cr.close_path()
 
     @staticmethod
