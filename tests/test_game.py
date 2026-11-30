@@ -218,20 +218,24 @@ class TestCanDrop(unittest.TestCase):
 
 
 class TestRemoveCards(unittest.TestCase):
-    """Entnahme von Karten: Aufdecken der Quellsäule beim Tableau."""
+    """Entnahme von Karten — die Aufdeckung passiert erst durch
+    reveal_tableau_top bei erfolgreichem Ablegen."""
 
     def setUp(self):
         self.game = fresh_game()
 
-    def test_remove_top_from_tableau_flips_new_top(self):
+    def test_remove_top_from_tableau_keeps_new_top_hidden(self):
         pile = self.game.tableau[0]
         pile.extend([card("♠", "7", face_up=False), card("♥", "3", face_up=False), card("♦", "2")])
 
         self.assertTrue(self.game.remove_cards(pile, [pile.top()]))
 
         self.assertEqual(len(pile), 2)
-        self.assertTrue(pile.top().face_up, "neue oberste Karte muss aufgedeckt sein")
+        self.assertFalse(pile.top().face_up, "Aufdeckung erst bei erfolgreichem Ablegen")
         self.assertEqual(pile.top().rank, "3")
+        # die Aufdeckung erfolgt explizit
+        self.game.reveal_tableau_top(pile)
+        self.assertTrue(pile.top().face_up)
 
     def test_remove_sequence_from_tableau(self):
         pile = self.game.tableau[1]
@@ -249,6 +253,8 @@ class TestRemoveCards(unittest.TestCase):
 
         self.assertEqual(len(pile), 1)
         self.assertEqual(pile.top().rank, "9")
+        self.assertFalse(pile.top().face_up)
+        self.game.reveal_tableau_top(pile)
         self.assertTrue(pile.top().face_up)
 
     def test_remove_from_foundation_keeps_top_open(self):
@@ -266,6 +272,49 @@ class TestRemoveCards(unittest.TestCase):
 
         self.assertFalse(self.game.remove_cards(pile, [card("♣", "9")]))
         self.assertEqual(len(pile), 2)
+
+
+class TestRevealTableauTop(unittest.TestCase):
+    """Aufdeckung der Quellsäule — nur bei Tableau und nur explizit."""
+
+    def setUp(self):
+        self.game = fresh_game()
+
+    def test_reveals_hidden_top(self):
+        pile = self.game.tableau[0]
+        pile.extend([card("♠", "7", face_up=False), card("♥", "3", face_up=False)])
+
+        self.game.reveal_tableau_top(pile)
+
+        self.assertTrue(pile.top().face_up)
+        self.assertEqual(pile.top().rank, "3")
+
+    def test_keeps_already_open_top(self):
+        pile = self.game.tableau[1]
+        pile.add(card("♥", "9"))
+
+        self.game.reveal_tableau_top(pile)
+
+        self.assertTrue(pile.top().face_up)
+
+    def test_leaves_non_tableau_piles_untouched(self):
+        self.game.stock.extend([card("♠", "9", face_up=False)])
+        self.game.waste.add(card("♥", "2"))
+        self.game.foundations[0].add(card("♦", "A"))
+
+        for pile in (self.game.stock, self.game.waste, self.game.foundations[0]):
+            self.game.reveal_tableau_top(pile)
+
+        self.assertFalse(self.game.stock.top().face_up, "Stock bleibt verdeckt")
+        self.assertTrue(self.game.waste.top().face_up)
+        self.assertTrue(self.game.foundations[0].top().face_up)
+
+    def test_empty_pile_is_ignored(self):
+        pile = self.game.tableau[2]
+
+        self.game.reveal_tableau_top(pile)  # darf nicht werfen
+
+        self.assertTrue(pile.is_empty())
 
 
 class TestDropAndRestore(unittest.TestCase):
@@ -342,11 +391,14 @@ class TestRealisticMoves(unittest.TestCase):
         seq = self.game.take_sequence(pile, pile.top())
         self.assertEqual(len(seq), 1)
         self.assertTrue(self.game.remove_cards(pile, seq))
-        self.assertTrue(pile.top().face_up, "♣5 muss aufgedeckt werden")
+        self.assertFalse(pile.top().face_up, "Aufdeckung erst beim erfolgreichen Ablegen")
         self.assertEqual(pile.top().rank, "5")
 
         self.assertTrue(self.game.drop_cards(foundation, seq))
-        self.assertTrue(self.game.is_won is False)
+        self.game.reveal_tableau_top(pile)
+        self.assertTrue(pile.top().face_up, "♣5 muss nach erfolgreichem Ablegen aufgedeckt sein")
+        self.assertEqual(pile.top().rank, "5")
+        self.assertFalse(self.game.is_won)
 
         # Rückbau: Ass darf von der Foundation zurück auf den Tisch
         back = self.game.take_sequence(foundation, foundation.top())

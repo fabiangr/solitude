@@ -340,6 +340,9 @@ class MyWindow(Gtk.Window):
         target = self._drop_target_pile(cursor_x, cursor_y, exclude=drag.pile)
         if target is not None and self.game.can_drop(target, drag.cards):
             self.game.drop_cards(target, drag.cards)
+            # Aufdeckung der Quellsäule erst jetzt: die Karten wurden
+            # erfolgreich woanders abgelegt
+            self.game.reveal_tableau_top(drag.pile)
         else:
             self.game.restore_cards(drag.pile, drag.cards)
         self.refresh_ui()

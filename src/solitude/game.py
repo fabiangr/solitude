@@ -286,18 +286,27 @@ class Game:
     def remove_cards(self, pile: Pile, cards: list[Card]) -> bool:
         """Entfernt die oberste Kartenfolge `cards` aus `pile`.
 
-        Bei einer Tableau-Säule wird die dadurch frei werdende oberste
-        Karte aufgedeckt. Fehlschlag, wenn `cards` nicht exakt am
-        Stapelende liegt.
+        Die darunter liegende Karte bleibt zunächst verdeckt — die
+        Aufdeckung passiert erst durch reveal_tableau_top, wenn die
+        entnommenen Karten erfolgreich woanders abgelegt wurden.
+        Fehlschlag, wenn `cards` nicht exakt am Stapelende liegt.
         """
         if not cards or cards[-1] is not pile.top():
             return False
         if list(pile)[-len(cards):] != list(cards):
             return False
         pile.take_last(len(cards))
+        return True
+
+    def reveal_tableau_top(self, pile: Pile) -> None:
+        """Deckt die oberste Karte einer Tableau-Säule auf.
+
+        Wird nach erfolgreichem Ablegen der gezogenen Karten aufgerufen;
+        bei leeren Säulen, offener oberster Karte und Nicht-Tableau-
+        Stapeln geschieht nichts.
+        """
         if isinstance(pile, TableauPile) and not pile.is_empty():
             pile.top().flip(True)
-        return True
 
     def drop_cards(self, pile: Pile, cards: list[Card]) -> bool:
         """Legt die Kartenfolge regelkonform auf `pile` ab."""

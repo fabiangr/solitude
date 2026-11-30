@@ -215,6 +215,61 @@ class UIDragTestCase(unittest.TestCase):
         self.assertIsNone(self.win._drag)
         self.assertEqual(len(tableau), 2)
 
+    # -- Aufdeckung der Quellsäule -----------------------------------------
+
+    def test_source_hidden_until_successful_drop(self):
+        game = self.win.game
+        tableau = game.tableau
+        tableau[0].extend([card("♣", "5", face_up=False), card("♥", "3")])
+        tableau[1].add(card("♠", "4"))
+        self._rebuild()
+
+        entry = self._top_entry(tableau[0])
+        px, py = self._center(entry)
+        tx, ty = self._center(self._top_entry(tableau[1]))
+        dx, dy = tx - px, ty - py
+
+        self.win._on_drag_begin(None, px, py)
+        assert self.win._drag is not None
+        # Quelle zeigt die darunter liegende Karte, aber noch VERDECKT
+        self.assertFalse(
+            tableau[0].top().face_up, "Aufdeckung erst beim erfolgreichen Ablegen"
+        )
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+        self.assertIs(tableau[1].top().rank, "3")
+        self.assertTrue(tableau[0].top().face_up, "nach erfolgreichem Ablegen aufgedeckt")
+
+    def test_source_stays_hidden_after_invalid_move(self):
+        game = self.win.game
+        tableau = game.tableau
+        tableau[0].extend([card("♣", "5", face_up=False), card("♥", "3")])
+        self._rebuild()
+
+        self._drag(tableau[0], 200, 300)  # ins Leere → zurück
+
+        self.assertIs(tableau[0].top().rank, "3")
+        # die darunter liegende Karte bleibt verdeckt
+        self.assertFalse(list(tableau[0])[0].face_up, "Rückkehr ohne Aufdeckung")
+
+    def test_cancel_keeps_source_hidden(self):
+        game = self.win.game
+        tableau = game.tableau
+        tableau[0].extend([card("♣", "5", face_up=False), card("♥", "3")])
+        self._rebuild()
+
+        entry = self._top_entry(tableau[0])
+        px, py = self._center(entry)
+        self.win._on_drag_begin(None, px, py)
+        assert self.win._drag is not None
+        self.win._on_drag_cancel(None, None)
+        self._pump(80)
+
+        self.assertIs(tableau[0].top().rank, "3")
+        # die darunter liegende Karte bleibt verdeckt
+        self.assertFalse(list(tableau[0])[0].face_up, "Abbruch ohne Aufdeckung")
+
     # -- Gewinnbedingung ---------------------------------------------------
 
     def test_drop_on_source_does_not_win(self):
