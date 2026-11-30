@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Main application entry point for a GTK 4.0 GNOME desktop application."""
+"""Hauptanwendung: GTK-4.0-Fenster mit Klondike-Darstellung.
+
+Aufbau und Anzeige des Spielbretts; der Spielzustand liegt vollständig
+in game.py. Das Fenster liest das Modell und rendert es per CardWidget
+(card_widget.py).
+"""
 
 import gi
 
@@ -26,54 +31,61 @@ TABLEAU_TOP = CARD_HEIGHT + 16   # Y-Position der 7 Spielsäulen
 FACE_DOWN_OFFSET = 12            # vertikaler Versatz verdeckter Karten
 FACE_UP_OFFSET = 24              # vertikaler Versatz offener Karten
 
+BOARD_MARGINS = 12               # Rand um das gesamte Layout
+CONTROL_MARGINS = 6              # Rand um Kopfzeile und Spielfeld
+
+
+def _set_margins(widget: Gtk.Widget, margin: int) -> None:
+    """Setzt identische Ränder an allen vier Seiten."""
+    widget.set_margin_top(margin)
+    widget.set_margin_bottom(margin)
+    widget.set_margin_start(margin)
+    widget.set_margin_end(margin)
+
+
 class MyApp(Adw.Application):
-    """The main application class."""
+    """Hauptanwendung: hält die App-Actions, aber keinen Spielzustand."""
 
     def __init__(self):
         super().__init__(
             application_id="com.example.solitude",
             flags=Gio.ApplicationFlags.FLAGS_NONE,
         )
+        self.connect("activate", self.on_activate)
+        self.connect("startup", self.on_startup)
 
-        # Connect signals
-        self.connect("activate", lambda *w: self.on_activate())
-        self.connect("startup", lambda *w: self.on_startup())
-        self.connect("shutdown", lambda *w: self.on_shutdown())
+    def on_startup(self, _application) -> None:
+        """Legt App-Actions und Tastenkürzel an (GNOME-Pattern: Actions + Accels)."""
+        actions = {
+            "about": self.on_about_activate,
+            "preferences": self.on_preferences_activate,
+            "new-game": self.on_new_game_activate,
+        }
+        for name, handler in actions.items():
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", handler)
+            self.add_action(action)
 
-    def on_startup(self):
-        """Called on application startup - build actions and menus."""
-        # About action
-        about_action = Gio.SimpleAction.new("about", None)
-        about_action.connect("activate", self.on_about_activate)
-        self.add_action(about_action)
-
-        # Preferences action
-        prefs_action = Gio.SimpleAction.new("preferences", None)
-        prefs_action.connect("activate", self.on_preferences_activate)
-        self.add_action(prefs_action)
-
-        # New game action
-        new_game_action = Gio.SimpleAction.new("new-game", None)
-        new_game_action.connect("activate", self.on_new_game_activate)
-        self.add_action(new_game_action)
-
-        # Tastenkürzel für 'Neu' (GNOME-Pattern: Actions + Accels)
         self.set_accels_for_action("app.new-game", ["<primary>N"])
 
-    def on_activate(self):
-        """Called when application is activated - create the main window."""
+    def on_activate(self, _application) -> None:
+        """Erzeugt das Hauptfenster (falls noch nicht vorhanden)."""
         win = self.props.active_window
         if not win:
             win = MyWindow(application=self)
             win.present()
 
-    def on_new_game_activate(self, widget, data=None):
+    # ------------------------------------------------------------------
+    # Action-Handler (Signatur: SimpleAction.activate → action, parameter)
+    # ------------------------------------------------------------------
+
+    def on_new_game_activate(self, _action, _parameter) -> None:
         """App-Action 'new-game': delegiert an das aktive Fenster."""
         if self.props.active_window:
             self.props.active_window.new_game()
 
-    def on_about_activate(self, widget, data=None):
-        """Show the about dialog."""
+    def on_about_activate(self, _action, _parameter) -> None:
+        """Zeigt den About-Dialog."""
         about_dialog = Adw.AboutDialog()
         about_dialog.set_application_name("solitude")
         about_dialog.set_version("1.0.0")
@@ -82,89 +94,83 @@ class MyApp(Adw.Application):
         about_dialog.set_website_label("Website")
         about_dialog.present(self.props.active_window)
 
-    def on_preferences_activate(self, widget, data=None):
-        """Open preferences dialog using GSettings."""
-        # Create a simple preferences window
+    def on_preferences_activate(self, _action, _parameter) -> None:
+        """Zeigt den Einstellungen-Dialog (GSettings ab Iteration 7)."""
         prefs_window = Adw.PreferencesWindow()
         prefs_window.set_application(self)
         prefs_window.set_title("Einstellungen")
         prefs_window.present()
 
-    def on_shutdown(self):
-        """Called on application shutdown."""
-        pass
-
-
 
 class MyWindow(Gtk.Window):
-    """The main application window for solitude."""
+    """Hauptfenster: hält das Spielmodell und rendert es als Karten."""
 
-    def __init__(self, application):
+    def __init__(self, application: Gtk.Application):
         super().__init__(application=application, title="solitude")
         self.set_default_size(800, 600)
 
-        # Spielmodell (Iteration 5): Stock, Waste, Foundations, Tableau
-        self.game: "Game | None" = None
-
-        # Set up the user interface
+        self.game = Game()  # mischt und teilt klassisch aus
         self.setup_ui()
+        self.refresh_ui()
 
-        # Start a new game automatically
-        self.new_game()
+    # ------------------------------------------------------------------
+    # UI-Aufbau
+    # ------------------------------------------------------------------
 
-    def setup_ui(self):
-        """Set up the user interface."""
-        # Main vertical box
+    def setup_ui(self) -> None:
+        """Baut Kopfzeile, Toolbar und Spielfeld auf."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        box.set_margin_top(12)
-        box.set_margin_bottom(12)
-        box.set_margin_start(12)
-        box.set_margin_end(12)
+        _set_margins(box, BOARD_MARGINS)
         self.set_child(box)
 
-        # Header bar
         header_bar = Adw.HeaderBar()
         header_bar.set_title_widget(Gtk.Label(label="solitude"))
         self.set_titlebar(header_bar)
 
-        # Toolbar box (New Game button + other future actions)
-        toolbar_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        toolbar_box.set_margin_top(6)
-        toolbar_box.set_margin_bottom(6)
-        toolbar_box.set_margin_start(6)
-        toolbar_box.set_margin_end(6)
-        box.append(toolbar_box)
+        box.append(self._build_toolbar())
+        box.append(self._build_board())
 
-        # New game button – löst die App-Action 'new-game' aus (GNOME-Pattern)
+    @staticmethod
+    def _build_toolbar() -> Gtk.Box:
+        """Kopfzeile mit dem Neu-Button, gebunden an die App-Action."""
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        _set_margins(toolbar, CONTROL_MARGINS)
+
         new_button = Gtk.Button(label="Neu")
+        # GNOME-Pattern: Button löst die App-Action aus statt eines Signals
         new_button.set_action_name("app.new-game")
-        toolbar_box.append(new_button)
+        toolbar.append(new_button)
+        return toolbar
 
-        # Spielfeld: Karten fest positioniert (Gtk.Fixed) in einem
-        # Scrollbereich, damit auch kleine Fenster nichts abschneiden.
+    def _build_board(self) -> Gtk.ScrolledWindow:
+        """Spielfeld: Karten fest positioniert (Gtk.Fixed) im Scrollbereich."""
         self.board = Gtk.Fixed()
-        self.game_area = Gtk.ScrolledWindow()
-        self.game_area.set_policy(
-            Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC
-        )
-        self.game_area.set_child(self.board)
-        self.game_area.set_vexpand(True)
-        self.game_area.set_margin_top(6)
-        self.game_area.set_margin_bottom(6)
-        box.append(self.game_area)
-
-        # Placeholder label until cards are rendered
-        self.placeholder = Gtk.Label(
-            label="Neues Spiel starten (Neu-Button)"
-        )
-        self.placeholder.set_visible(True)
-        box.append(self.placeholder)
+        game_area = Gtk.ScrolledWindow()
+        game_area.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        game_area.set_child(self.board)
+        game_area.set_vexpand(True)
+        _set_margins(game_area, CONTROL_MARGINS)
+        return game_area
 
     # ------------------------------------------------------------------
     # Darstellung (liest ausschließlich den Zustand aus game.py)
     # ------------------------------------------------------------------
 
-    def _place_card(self, card: "Card | None", x: int, y: int) -> None:
+    def refresh_ui(self) -> None:
+        """Baut das Spielbrett anhand des Spielmodells neu auf."""
+        self._clear_board()
+        self._layout_top_row(self.game)
+        self._layout_tableau(self.game)
+
+    def _clear_board(self) -> None:
+        """Entfernt alle Karten-Widgets (GTK 4: Kinder manuell iterieren)."""
+        child = self.board.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
+            self.board.remove(child)
+            child = next_child
+
+    def _place_card(self, card: Card | None, x: int, y: int) -> None:
         """Setzt eine Karte (oder einen Leer-Platzhalter) aufs Brett."""
         widget = CardWidget(card, face_up=card.face_up if card else True)
         self.board.put(widget, x, y)
@@ -184,46 +190,25 @@ class MyWindow(Gtk.Window):
             if pile.is_empty():
                 self._place_card(None, x, y)
                 continue
-            for card in pile.cards:
+            for card in pile:
                 self._place_card(card, x, y)
                 y += FACE_UP_OFFSET if card.face_up else FACE_DOWN_OFFSET
-
-    def refresh_ui(self):
-        """Baut das Spielbrett anhand des Spielmodells neu auf."""
-        # Alte Karten-Widgets entfernen (GTK 4: Kinder manuell iterieren)
-        child = self.board.get_first_child()
-        while child is not None:
-            next_child = child.get_next_sibling()
-            self.board.remove(child)
-            child = next_child
-
-        game = self.game
-        if game is None:
-            self.placeholder.set_visible(True)
-            self.placeholder.set_label("Neues Spiel starten (Neu-Button)")
-            return
-
-        self.placeholder.set_visible(False)
-        self._layout_top_row(game)
-        self._layout_tableau(game)
 
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler
     # ------------------------------------------------------------------
 
-    def new_game(self):
+    def new_game(self) -> None:
         """Startet ein neues Spiel und aktualisiert die Anzeige."""
-        if self.game is None:
-            self.game = Game()  # legt den Zustand an und teilt klassisch aus
-        else:
-            self.game.new_game()
+        self.game.new_game()
         self.refresh_ui()
 
 
-def main():
-    """Main entry point. Gibt den Exit-Code der Anwendung zurück."""
+def main() -> int:
+    """Einstiegspunkt: gibt den Exit-Code der Anwendung zurück."""
     app = MyApp()
     return app.run()
+
 
 if __name__ == "__main__":
     main()

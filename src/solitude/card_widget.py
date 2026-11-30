@@ -11,7 +11,10 @@ Toy-Text-API von Cairo macht kein Font-Fallback, und Standardschriften
 wie Noto Sans enthalten keine Kartensymbole (U+2660 ff.).
 """
 
+from __future__ import annotations
+
 import math
+from typing import TYPE_CHECKING
 
 import gi
 
@@ -19,6 +22,9 @@ gi.require_version('Gtk', '4.0')
 
 from gi.repository import Gtk
 import cairo
+
+if TYPE_CHECKING:
+    from .game import Card
 
 
 # Poker-Standardproportionen (Verhältnis 5:7)
@@ -30,12 +36,23 @@ RED = (0.80, 0.05, 0.10)        # ♥ ♦
 BLACK = (0.10, 0.10, 0.12)      # ♠ ♣
 BORDER = (0.45, 0.45, 0.45)     # Kartenrand
 BACK_FIELD = (0.55, 0.12, 0.16)  # Rückseiten-Feld
+BACK_INSET = 6                  # Abstand Rückseiten-Feld vom Kartenrand
+BACK_PATTERN_STEP = 8           # Diagonal-Abstand im Karo-Muster
+
+# Eck-Indizes: Position, Schriftgröße, Versatz Rang → Suit, Symbolgröße
+INDEX_FONT_SIZE = 14
+INDEX_X = 7
+INDEX_Y = 18
+INDEX_GAP_X = 5
+INDEX_GAP_Y = 13
+INDEX_SUIT_SIZE = 5.5
+CENTER_SUIT_SIZE = 12
 
 
 class CardWidget(Gtk.DrawingArea):
     """Zeichnet eine einzelne Spielkarte (Vorder- oder Rückseite)."""
 
-    def __init__(self, card=None, face_up: bool = True):
+    def __init__(self, card: Card | None = None, face_up: bool = True):
         super().__init__()
         self.card = card
         self.face_up = face_up
@@ -48,7 +65,8 @@ class CardWidget(Gtk.DrawingArea):
     # Zeichnen
     # ------------------------------------------------------------------
 
-    def on_draw(self, area, cr, width, height, user_data=None):
+    def on_draw(self, _area, cr, width, height, _user_data=None) -> None:
+        """Draw-Funktion: Kartenkörper, dann Vorder- oder Rückseite."""
         # Kartenkörper: weiße Fläche, abgerundete Ecken, feiner Rand
         self._rounded_rect(cr, 1, 1, width - 2, height - 2, CORNER_RADIUS)
         cr.set_source_rgb(1, 1, 1)
@@ -61,12 +79,13 @@ class CardWidget(Gtk.DrawingArea):
             return
 
         if self.face_up:
-            self._draw_front(cr, width, height)
+            self._draw_front(cr, self.card, width, height)
         else:
             self._draw_back(cr, width, height)
 
-    def _draw_front(self, cr, width, height):
-        color = RED if self.card.color == "red" else BLACK
+    def _draw_front(self, cr, card: Card, width: int, height: int) -> None:
+        """Vorderseite: Eck-Indizes und großes Suit-Symbol."""
+        color = RED if card.color == "red" else BLACK
         cr.set_source_rgb(*color)
         cr.select_font_face(
             "Sans", cairo.FontSlant.NORMAL, cairo.FontWeight.BOLD
@@ -74,31 +93,34 @@ class CardWidget(Gtk.DrawingArea):
 
         # Index oben links: Rang-Text über Suit-Symbol
         cr.save()
-        cr.translate(7, 18)
-        cr.set_font_size(14)
-        cr.show_text(self.card.rank)
-        cr.translate(5, 13)
-        self._draw_suit_symbol(cr, self.card.suit, 5.5)
+        cr.translate(INDEX_X, INDEX_Y)
+        self._draw_index(cr, card)
         cr.restore()
 
         # Index unten rechts, um 180° gedreht
         cr.save()
-        cr.translate(width - 7, height - 18)
+        cr.translate(width - INDEX_X, height - INDEX_Y)
         cr.rotate(math.pi)
-        cr.set_font_size(14)
-        cr.show_text(self.card.rank)
-        cr.translate(5, 13)
-        self._draw_suit_symbol(cr, self.card.suit, 5.5)
+        self._draw_index(cr, card)
         cr.restore()
 
         # Großes Suit-Symbol in der Bildmitte
-        self._draw_suit_symbol(cr, self.card.suit, 12, width / 2, height / 2)
+        self._draw_suit_symbol(
+            cr, card.suit, CENTER_SUIT_SIZE, width / 2, height / 2
+        )
 
-    def _draw_back(self, cr, width, height):
-        # Dunkelrotes Innenfeld mit hellem Karo-Muster
-        inset = 6
+    def _draw_index(self, cr, card: Card) -> None:
+        """Zeichnet Rang-Text mit Suit-Symbol darunter (aktuelle Transform)."""
+        cr.set_font_size(INDEX_FONT_SIZE)
+        cr.show_text(card.rank)
+        cr.translate(INDEX_GAP_X, INDEX_GAP_Y)
+        self._draw_suit_symbol(cr, card.suit, INDEX_SUIT_SIZE)
+
+    def _draw_back(self, cr, width: int, height: int) -> None:
+        """Kartenrücken: dunkelrotes Innenfeld mit hellem Karo-Muster."""
         self._rounded_rect(
-            cr, inset, inset, width - 2 * inset, height - 2 * inset,
+            cr, BACK_INSET, BACK_INSET,
+            width - 2 * BACK_INSET, height - 2 * BACK_INSET,
             CORNER_RADIUS - 2,
         )
         cr.set_source_rgb(*BACK_FIELD)
@@ -106,8 +128,7 @@ class CardWidget(Gtk.DrawingArea):
         cr.clip()
         cr.set_source_rgba(1, 1, 1, 0.22)
         cr.set_line_width(1)
-        step = 8
-        for i in range(-height, width + height, step):
+        for i in range(-height, width + height, BACK_PATTERN_STEP):
             cr.move_to(i, 0)
             cr.line_to(i + height, height)
             cr.move_to(i, height)
@@ -118,7 +139,9 @@ class CardWidget(Gtk.DrawingArea):
     # Suit-Symbole als Vektorpfade (font-unabhängig)
     # ------------------------------------------------------------------
 
-    def _draw_suit_symbol(self, cr, suit, size, cx=0.0, cy=0.0):
+    def _draw_suit_symbol(
+        self, cr, suit: str, size: float, cx: float = 0.0, cy: float = 0.0
+    ) -> None:
         """Zeichnet ein Suit-Symbol mit halber Kantenlänge `size`, zentriert in (cx, cy).
 
         Alle Pfade sind in einer Einheitsbox (±1) definiert und werden
@@ -139,7 +162,7 @@ class CardWidget(Gtk.DrawingArea):
         cr.restore()
 
     @staticmethod
-    def _heart_path(cr):
+    def _heart_path(cr) -> None:
         """♥ — Kuppen als Bézier-Bögen, Spitze unten (Einheitsbox ±1)."""
         cr.move_to(0.0, -0.5)
         cr.curve_to(-0.5, -1.0, -1.0, -0.55, -1.0, -0.2)
@@ -149,7 +172,7 @@ class CardWidget(Gtk.DrawingArea):
         cr.close_path()
 
     @staticmethod
-    def _diamond_path(cr):
+    def _diamond_path(cr) -> None:
         """♦ — schlanke Raute (Einheitsbox ±1)."""
         cr.move_to(0.0, -1.0)
         cr.line_to(0.75, 0.0)
@@ -157,19 +180,21 @@ class CardWidget(Gtk.DrawingArea):
         cr.line_to(-0.75, 0.0)
         cr.close_path()
 
-    def _spade_path(self, cr):
+    @staticmethod
+    def _spade_path(cr) -> None:
         """♠ — umgedrehtes, gestauchtes Herz plus geschwungenem Stiel."""
         cr.save()
         cr.rotate(math.pi)
         cr.scale(0.8, 0.75)
-        self._heart_path(cr)
+        CardWidget._heart_path(cr)
         cr.restore()
         cr.move_to(-0.30, 0.05)
         cr.curve_to(-0.30, 0.50, -0.10, 0.70, 0.0, 1.0)
         cr.curve_to(0.10, 0.70, 0.30, 0.50, 0.30, 0.05)
         cr.close_path()
 
-    def _club_path(self, cr):
+    @staticmethod
+    def _club_path(cr) -> None:
         """♣ — drei Kreise plus geschwungenem Stiel.
 
         Alle Teilpfade müssen in dieselbe Rotationsrichtung laufen:
@@ -195,7 +220,7 @@ class CardWidget(Gtk.DrawingArea):
         cr.close_path()
 
     @staticmethod
-    def _rounded_rect(cr, x, y, w, h, r):
+    def _rounded_rect(cr, x, y, w, h, r) -> None:
         """Abgerundetes Rechteck als Cairo-Pfad."""
         cr.new_sub_path()
         cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)          # oben rechts

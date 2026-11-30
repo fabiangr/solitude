@@ -24,16 +24,21 @@ class Card:
         self.suit = suit
         self.rank = rank
         self.face_up = face_up
-        self.ident = f"{rank}{suit}"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.ident if self.face_up else f"{self.ident}?"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.ident
 
     @property
+    def ident(self) -> str:
+        """Kurzbezeichner der Karte, z. B. 'Q♠' oder '10♥'."""
+        return f"{self.rank}{self.suit}"
+
+    @property
     def color(self) -> str:
+        """Farbe der Karte ('red' oder 'black'), abgeleitet aus dem Suit."""
         return "red" if self.suit in ("♥", "♦") else "black"
 
     def flip(self, face_up: bool = True) -> None:
@@ -45,20 +50,27 @@ class Deck:
     """Standard-Spiel mit 52 Karten; kann gemischt und ausgeteilt werden."""
 
     def __init__(self):
-        self.cards: list[Card] = []
+        self._cards: list[Card] = []
         self._build()
 
-    def _build(self):
-        self.cards = [Card(suit, rank) for suit in SUITS for rank in RANKS]
+    def __len__(self) -> int:
+        return len(self._cards)
 
-    def shuffle(self):
-        random.shuffle(self.cards)
+    def _build(self) -> None:
+        self._cards = [Card(suit, rank) for suit in SUITS for rank in RANKS]
+
+    def shuffle(self) -> None:
+        random.shuffle(self._cards)
 
     def deal(self, n: int = 1) -> list[Card]:
         """Zieht n Karten vom Ende des Decks (oben vom Stapel)."""
-        if n > len(self.cards):
-            raise ValueError("Not enough cards in the deck")
-        return [self.cards.pop() for _ in range(n)]
+        if n > len(self._cards):
+            raise ValueError("Nicht genug Karten im Deck")
+        return [self._cards.pop() for _ in range(n)]
+
+    def deal_all(self) -> list[Card]:
+        """Zieht alle verbleibenden Karten vom Deck."""
+        return self.deal(len(self._cards))
 
 
 # ---------------------------------------------------------------------------
@@ -67,37 +79,47 @@ class Deck:
 
 
 class Pile:
-    """Geordneter Kartenstapel; oben = Ende der Kartenliste."""
+    """Geordneter Kartenstapel; oben = Ende der Kartenliste.
 
-    def __init__(self, label: str = ""):
-        self.label = label
-        self.cards: list[Card] = []
+    Die interne Kartenliste ist gekapselt: Änderungen laufen über die
+    Methoden (add, extend, take_top, clear), Lesezugriff über
+    Iteration, len(), top() und is_empty().
+    """
+
+    def __init__(self):
+        self._cards: list[Card] = []
 
     def __len__(self) -> int:
-        return len(self.cards)
+        return len(self._cards)
 
     def __iter__(self):
-        return iter(self.cards)
+        return iter(self._cards)
 
-    def __repr__(self):
-        name = type(self).__name__
-        suffix = f" ({self.label})" if self.label else ""
-        return f"<{name}{suffix}: {len(self.cards)} Karten>"
+    def __repr__(self) -> str:
+        return f"<{type(self).__name__}: {len(self._cards)} Karten>"
 
     def is_empty(self) -> bool:
-        return not self.cards
+        return not self._cards
 
-    def top(self) -> "Card | None":
+    def top(self) -> Card | None:
         """Oberste Karte oder None bei leerem Stapel."""
-        return self.cards[-1] if self.cards else None
+        return self._cards[-1] if self._cards else None
 
     def add(self, card: Card) -> None:
         """Legt eine Karte oben auf den Stapel."""
-        self.cards.append(card)
+        self._cards.append(card)
 
-    def take_top(self) -> "Card | None":
+    def extend(self, cards: list[Card]) -> None:
+        """Legt mehrere Karten in Reihenfolge auf den Stapel."""
+        self._cards.extend(cards)
+
+    def take_top(self) -> Card | None:
         """Nimmt die oberste Karte vom Stapel (None wenn leer)."""
-        return self.cards.pop() if self.cards else None
+        return self._cards.pop() if self._cards else None
+
+    def clear(self) -> None:
+        """Entfernt alle Karten vom Stapel."""
+        self._cards.clear()
 
 
 class Stock(Pile):
@@ -136,7 +158,6 @@ class Game:
         self.tableau: list[TableauPile] = [
             TableauPile() for _ in range(self.TABLEAU_COUNT)
         ]
-        self.deck: "Deck | None" = None
         self.new_game()
 
     def new_game(self) -> None:
@@ -150,18 +171,16 @@ class Game:
         deck.shuffle()
 
         for pile in self.tableau:
-            pile.cards.clear()
+            pile.clear()
         for pile in self.foundations:
-            pile.cards.clear()
-        self.waste.cards.clear()
+            pile.clear()
+        self.waste.clear()
+        self.stock.clear()
 
         for index, pile in enumerate(self.tableau):
             dealt = deck.deal(index + 1)
-            for card in dealt[:-1]:
-                card.flip(False)
-            dealt[-1].flip(True)
-            pile.cards = dealt
+            dealt[-1].flip(True)  # oberste Karte offen, Rest bleibt verdeckt
+            pile.extend(dealt)
 
         # Rest des Decks liegt verdeckt als Nachziehstapel
-        self.stock.cards = deck.cards
-        self.deck = deck
+        self.stock.extend(deck.deal_all())
