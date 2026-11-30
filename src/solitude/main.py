@@ -2,62 +2,29 @@
 """Main application entry point for a GTK 4.0 GNOME desktop application."""
 
 import gi
-import random
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Adw, Gio
 
-# card_widget: als installiertes Paket relativ, beim Skript-Start direkt
+# Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
-    from .card_widget import CardWidget  # installiert als solitude.main
+    from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
+    from .game import Card, Game
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
-    from card_widget import CardWidget
+    from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
+    from game import Card, Game
+
 
 # ---------------------------------------------------------------------------
-# Card and Deck data models
+# Spielfeld-Geometrie (klassisches Klondike-Layout)
 # ---------------------------------------------------------------------------
 
-SUITS = ["♠", "♥", "♦", "♣"]
-RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
-
-class Card:
-    """Represents a single playing card with a suit and rank."""
-
-    def __init__(self, suit: str, rank: str):
-        self.suit = suit
-        self.rank = rank
-        self.ident = f"{rank}{suit}"
-
-    def __repr__(self):
-        return self.ident
-
-    def __str__(self):
-        return self.ident
-
-    @property
-    def color(self) -> str:
-        return "red" if self.suit in ("♥", "♦") else "black"
-
-
-class Deck:
-    """Represents a standard 52-card deck that can be shuffled and dealt."""
-
-    def __init__(self):
-        self.cards: list[Card] = []
-        self._build()
-
-    def _build(self):
-        self.cards = [Card(suit, rank) for suit in SUITS for rank in RANKS]
-
-    def shuffle(self):
-        random.shuffle(self.cards)
-
-    def deal(self, n: int = 1) -> list[Card]:
-        if n > len(self.cards):
-            raise ValueError("Not enough cards in the deck")
-        return [self.cards.pop() for _ in range(n)]
+COLUMN_PITCH = CARD_WIDTH + 10   # Spaltenraster: Kartenbreite + Lücke
+TABLEAU_TOP = CARD_HEIGHT + 16   # Y-Position der 7 Spielsäulen
+FACE_DOWN_OFFSET = 12            # vertikaler Versatz verdeckter Karten
+FACE_UP_OFFSET = 24              # vertikaler Versatz offener Karten
 
 class MyApp(Adw.Application):
     """The main application class."""
@@ -136,9 +103,8 @@ class MyWindow(Gtk.Window):
         super().__init__(application=application, title="solitude")
         self.set_default_size(800, 600)
 
-        # Game model
-        self.deck: "Deck | None" = None
-        self.tableau: list[list[Card]] = [[] for _ in range(7)]
+        # Spielmodell (Iteration 5): Stock, Waste, Foundations, Tableau
+        self.game: "Game | None" = None
 
         # Set up the user interface
         self.setup_ui()
@@ -158,7 +124,7 @@ class MyWindow(Gtk.Window):
 
         # Header bar
         header_bar = Adw.HeaderBar()
-        header_bar.set_title_widget(Gtk.Label(label="Solitaire"))
+        header_bar.set_title_widget(Gtk.Label(label="solitude"))
         self.set_titlebar(header_bar)
 
         # Toolbar box (New Game button + other future actions)
@@ -174,10 +140,15 @@ class MyWindow(Gtk.Window):
         new_button.set_action_name("app.new-game")
         toolbar_box.append(new_button)
 
-        # Game area – will hold the tableau piles
-        self.game_area = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, spacing=8
+        # Spielfeld: Karten fest positioniert (Gtk.Fixed) in einem
+        # Scrollbereich, damit auch kleine Fenster nichts abschneiden.
+        self.board = Gtk.Fixed()
+        self.game_area = Gtk.ScrolledWindow()
+        self.game_area.set_policy(
+            Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC
         )
+        self.game_area.set_child(self.board)
+        self.game_area.set_vexpand(True)
         self.game_area.set_margin_top(6)
         self.game_area.set_margin_bottom(6)
         box.append(self.game_area)
@@ -189,63 +160,52 @@ class MyWindow(Gtk.Window):
         self.placeholder.set_visible(True)
         box.append(self.placeholder)
 
-        # Internal flag to hide placeholder once cards are shown
-        self._cards_shown = False
-
     # ------------------------------------------------------------------
-    # Game logic
+    # Darstellung (liest ausschließlich den Zustand aus game.py)
     # ------------------------------------------------------------------
 
-    def _new_game(self):
-        """Build a fresh deck, shuffle it, and deal the tableau."""
-        self.deck = Deck()
-        self.deck.shuffle()
+    def _place_card(self, card: "Card | None", x: int, y: int) -> None:
+        """Setzt eine Karte (oder einen Leer-Platzhalter) aufs Brett."""
+        widget = CardWidget(card, face_up=card.face_up if card else True)
+        self.board.put(widget, x, y)
 
-        # Deal the classic solitaire tableau:
-        #   Pile 1 gets 1 card, pile 2 gets 2 cards, …, pile 7 gets 7 cards.
-        #   The top card of each pile is face-up, the rest are face-down.
-        for pile_index in range(7):
-            # Number of cards in this pile = pile_index + 1
-            count = pile_index + 1
-            dealt = self.deck.deal(count)
-            # All cards except the last are face-down (we just store them;
-            # a full UI would render a back image). The last card is face-up.
-            face_down = dealt[:-1]
-            face_up = [dealt[-1]] if dealt else []
-            self.tableau[pile_index] = face_down + face_up
+    def _layout_top_row(self, game: Game) -> None:
+        """Obere Reihe: Stock links, Waste daneben, 4 Foundations rechts."""
+        self._place_card(game.stock.top(), 0, 0)
+        self._place_card(game.waste.top(), COLUMN_PITCH, 0)
+        for index, foundation in enumerate(game.foundations):
+            self._place_card(foundation.top(), (3 + index) * COLUMN_PITCH, 0)
+
+    def _layout_tableau(self, game: Game) -> None:
+        """7 Spielsäulen: Karten überlappen vertikal, oberste liegt auf."""
+        for index, pile in enumerate(game.tableau):
+            x = index * COLUMN_PITCH
+            y = TABLEAU_TOP
+            if pile.is_empty():
+                self._place_card(None, x, y)
+                continue
+            for card in pile.cards:
+                self._place_card(card, x, y)
+                y += FACE_UP_OFFSET if card.face_up else FACE_DOWN_OFFSET
 
     def refresh_ui(self):
-        """Clear and rebuild the card display in the game area."""
-        # Remove old card widgets (GTK 4: no get_children(), iterate manually)
-        child = self.game_area.get_first_child()
+        """Baut das Spielbrett anhand des Spielmodells neu auf."""
+        # Alte Karten-Widgets entfernen (GTK 4: Kinder manuell iterieren)
+        child = self.board.get_first_child()
         while child is not None:
             next_child = child.get_next_sibling()
-            self.game_area.remove(child)
+            self.board.remove(child)
             child = next_child
 
-        # If there are no cards (should not happen), show placeholder
-        if not any(self.tableau):
+        game = self.game
+        if game is None:
             self.placeholder.set_visible(True)
             self.placeholder.set_label("Neues Spiel starten (Neu-Button)")
-            self._cards_shown = False
             return
 
         self.placeholder.set_visible(False)
-        self._cards_shown = True
-
-        # Display each tableau pile as a horizontal row of card widgets
-        for pile_index, pile in enumerate(self.tableau):
-            pile_box = Gtk.Box(
-                orientation=Gtk.Orientation.HORIZONTAL, spacing=4
-            )
-            pile_box.set_name(f"pile-{pile_index}")
-
-            for card in pile:
-                # Letzte Karte des Stapels liegt auf, der Rest ist verdeckt
-                face_up = card is pile[-1]
-                pile_box.append(CardWidget(card, face_up))
-
-            self.game_area.append(pile_box)
+        self._layout_top_row(game)
+        self._layout_tableau(game)
 
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler
@@ -253,7 +213,10 @@ class MyWindow(Gtk.Window):
 
     def new_game(self):
         """Startet ein neues Spiel und aktualisiert die Anzeige."""
-        self._new_game()
+        if self.game is None:
+            self.game = Game()  # legt den Zustand an und teilt klassisch aus
+        else:
+            self.game.new_game()
         self.refresh_ui()
 
 
