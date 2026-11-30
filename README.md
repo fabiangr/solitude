@@ -11,6 +11,8 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 - **Status**: Spielbare Karten-Ausgabe, App installierbar
 - **GTK 4.0 Anwendung**: Fenster mit HeaderBar, „Neu"-Button (`Strg+N`) und Karten-Feld
 - **Karten**: Cairo-gezeichnete Spielkarten (`CardWidget`) mit Rückseiten
+- **Spielmodell**: Stock, Waste, 4 Foundations, 7 Tableau getrennt vom UI (`game.py`, GTK-frei)
+- **Startlayout**: klassisches Klondike-Arrangement (oben Stock/Waste/Foundations, darunter 7 überlappende Spielsäulen)
 - **GSettings Schema**: Konfiguriert für Fenster-Präferenzen (Nutzung ab Iteration 7)
 - **Meson.Build**: Setup, Compile und Install (destdir) laufen durch
 
@@ -42,7 +44,8 @@ solitude/
 └── src/
     └── solitude/
         ├── __init__.py
-        ├── main.py           # Hauptanwendungscode (App, Fenster, Spiellogik)
+        ├── main.py           # App, Fenster und Klondike-Darstellung
+        ├── game.py           # Spielmodell: Karten, Stapel, Austeilen
         └── card_widget.py    # Cairo-gezeichnete Spielkarten
 ```
 
@@ -100,7 +103,7 @@ Das Projekt wird in kleinen, nachvollziehbaren Iterationen entwickelt:
 2. **Iteration 2** ✅: Kartenoptik – Cairo-CardWidget mit Poker-Proportionen, Eck-Indizes, Vektor-Suit-Symbolen und Rückseiten
 3. **Iteration 3** ✅: Spielzustand bereinigt – Zustand im Fenster, `app.new-game`-Action, Tastenkürzel `Strg+N`
 4. **Iteration 4** ✅: Build-Grundlage – Meson setup/compile/install, Python-Paket + Launcher, Schema, Desktop-Eintrag
-5. **Iteration 5**: Spielmodell (Stock, Waste, 4 Foundation, 7 Tableau) getrennt vom UI
+5. **Iteration 5** ✅: Spielmodell (Stock, Waste, 4 Foundation, 7 Tableau) getrennt vom UI + klassisches Klondike-Startlayout
 6. **Iteration 6**: Erste Züge per Klick-Auswahl mit Zugvalidierung (Drag & Drop später)
 7. **Iteration 7**: GSettings/Präferenzen-Dialog, danach Flatpak-Manifest
 
