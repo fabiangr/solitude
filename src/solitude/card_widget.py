@@ -5,6 +5,8 @@ Zeichnet einzelne Spielkarten in Poker-Proportionen: weiße Fläche mit
 abgerundeten Ecken, Eck-Indizes (Rang + Suit) oben links und um 180°
 gedreht unten rechts, großes Suit-Symbol in der Bildmitte. Verdeckte
 Karten erhalten einen Kartenrücken (dunkelrotes Feld mit Karo-Muster).
+Leere Stapelplätze erscheinen als halbtransparente Slots mit
+gestricheltem Rand und heben sich so von echten Karten ab.
 
 Die Suit-Symbole sind font-unabhängige Cairo-Vektorpfade — die
 Toy-Text-API von Cairo macht kein Font-Fallback, und Standardschriften
@@ -38,6 +40,13 @@ BORDER = (0.45, 0.45, 0.45)     # Kartenrand
 BACK_FIELD = (0.55, 0.12, 0.16)  # Rückseiten-Feld
 BACK_INSET = 6                  # Abstand Rückseiten-Feld vom Kartenrand
 BACK_PATTERN_STEP = 8           # Diagonal-Abstand im Karo-Muster
+
+# Leerer Stapelplatz (Slot): halbtransparente Fläche, gestrichelter Rand
+SLOT_FILL = (0.20, 0.22, 0.26)  # dunkles Grau-Blau
+SLOT_FILL_ALPHA = 0.16          # Deckkraft der Slot-Fläche
+SLOT_BORDER = (0.35, 0.37, 0.40)
+SLOT_BORDER_ALPHA = 0.85
+SLOT_DASH = (4, 3)              # Strich-/Lückenlänge des Slot-Rands
 
 # Eck-Indizes: Position, Schriftgröße, Versatz Rang → Suit, Symbolgröße
 INDEX_FONT_SIZE = 14
@@ -100,21 +109,39 @@ class CardWidget(Gtk.DrawingArea):
         cr.save()
         cr.scale(scale, scale)
 
-        # Kartenkörper: weiße Fläche, abgerundete Ecken, feiner Rand
+        # Kartenkörper bzw. leerer Stapelplatz, dann Vorder-/Rückseite
         self._rounded_rect(cr, 1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, CORNER_RADIUS)
-        cr.set_source_rgb(1, 1, 1)
-        cr.fill_preserve()
-        cr.set_source_rgb(*BORDER)
-        cr.set_line_width(1.5)
-        cr.stroke()
-
-        if self.card is not None:
+        if self.card is None:
+            self._paint_slot(cr)
+        else:
+            self._paint_card(cr)
             if self.face_up:
                 self._draw_front(cr, self.card, CARD_WIDTH, CARD_HEIGHT)
             else:
                 self._draw_back(cr, CARD_WIDTH, CARD_HEIGHT)
 
         cr.restore()
+
+    def _paint_card(self, cr) -> None:
+        """Kartenkörper: weiße Fläche, abgerundete Ecken, feiner Rand."""
+        cr.set_source_rgb(1, 1, 1)
+        cr.fill_preserve()
+        cr.set_source_rgb(*BORDER)
+        cr.set_line_width(1.5)
+        cr.stroke()
+
+    def _paint_slot(self, cr) -> None:
+        """Leerer Stapelplatz: halbtransparente Fläche, gestrichelter Rand.
+
+        Hebt die Ablageplätze optisch von echten Karten ab: keine
+        solide Kartenfläche, nur ein angedeuteter Zielbereich.
+        """
+        cr.set_source_rgba(*SLOT_FILL, SLOT_FILL_ALPHA)
+        cr.fill_preserve()
+        cr.set_source_rgba(*SLOT_BORDER, SLOT_BORDER_ALPHA)
+        cr.set_line_width(1.5)
+        cr.set_dash(SLOT_DASH)
+        cr.stroke()
 
     def _draw_front(self, cr, card: Card, width: int, height: int) -> None:
         """Vorderseite: Eck-Indizes und großes Suit-Symbol."""
