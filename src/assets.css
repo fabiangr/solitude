@@ -1,26 +1,6 @@
-/* Card styling for solitude */
-.card-frame {
-    border: 2px solid #666666;
-    border-radius: 6px;
-    min-width: 40px;
-    min-height: 60px;
-    margin: 2px;
-    background-color: #f0f0f0;
-}
+/* Globale App-Styles für solitude.
 
-.card-label {
-    font-size: x-large;
-    font-weight: bold;
-    min-width: 40px;
-    min-height: 60px;
-    margin: 0;
-    padding: 2px;
-}
-
-.card-label.red-suit {
-    color: red;
-}
-
-.card-label.black-suit {
-    color: black;
-}
+   Die Spielkarten werden seit Iteration 2 (2026-11-30) in
+   card_widget.py direkt mit Cairo gezeichnet und benötigen
+   kein Karten-CSS mehr. Diese Datei bleibt für zukünftige
+   App-Styles (z. B. Layout-Feinschliff) bestehen. */

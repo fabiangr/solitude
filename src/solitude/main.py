@@ -10,6 +10,9 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gio, Gdk
 import os
 
+# card_widget liegt im selben Ordner wie main.py (Start als Skript)
+from card_widget import CardWidget
+
 # ---------------------------------------------------------------------------
 # Card and Deck data models
 # ---------------------------------------------------------------------------
@@ -242,30 +245,17 @@ class MyWindow(Gtk.Window):
         self.placeholder.set_visible(False)
         self._cards_shown = True
 
-        # Display each tableau pile as a horizontal row of cards
+        # Display each tableau pile as a horizontal row of card widgets
         for pile_index, pile in enumerate(self.tableau):
             pile_box = Gtk.Box(
                 orientation=Gtk.Orientation.HORIZONTAL, spacing=4
             )
-            pile_box.set_name(f"pile-{pile_index}")  # for CSS styling
+            pile_box.set_name(f"pile-{pile_index}")
 
             for card in pile:
-                # Simple label representation: "A♠", "K♥", etc.
-                # In a production app you would use Gtk.Image with card graphics
-                # stored in GResource, or render Cairo vectors.
-                label = Gtk.Label(label=str(card))
-                # Make the label look like a card with appropriate styling
-                label.add_css_class("card-label")
-                # Add frame class
-                label.add_css_class("card-frame")
-                # Set suit text color
-                if card.color == "red":
-                    label.set_css_classes(["red-suit"])
-                else:
-                    label.set_css_classes(["black-suit"])
-                # Force style update and redraw
-                label.queue_draw()
-                pile_box.append(label)
+                # Letzte Karte des Stapels liegt auf, der Rest ist verdeckt
+                face_up = card is pile[-1]
+                pile_box.append(CardWidget(card, face_up))
 
             self.game_area.append(pile_box)
 
