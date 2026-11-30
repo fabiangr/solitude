@@ -71,10 +71,6 @@ class MyApp(Adw.Application):
         self.connect("startup", lambda *w: self.on_startup())
         self.connect("shutdown", lambda *w: self.on_shutdown())
 
-        # Game state – shared across the window
-        self.deck: "Deck | None" = None
-        self.tableau: list[list[Card]] = [[] for _ in range(7)]
-
     def on_startup(self):
         """Called on application startup - build actions and menus."""
         # Load custom CSS for card styling
@@ -103,6 +99,9 @@ class MyApp(Adw.Application):
         new_game_action.connect("activate", self.on_new_game_activate)
         self.add_action(new_game_action)
 
+        # Tastenkürzel für 'Neu' (GNOME-Pattern: Actions + Accels)
+        self.set_accels_for_action("app.new-game", ["<primary>N"])
+
     def on_activate(self):
         """Called when application is activated - create the main window."""
         win = self.props.active_window
@@ -111,11 +110,9 @@ class MyApp(Adw.Application):
             win.present()
 
     def on_new_game_activate(self, widget, data=None):
-        """Start a new game – build/shuffle the deck and deal the tableau."""
-        self._new_game()
-        # Notify the window to refresh its UI
+        """App-Action 'new-game': delegiert an das aktive Fenster."""
         if self.props.active_window:
-            self.props.active_window.refresh_ui()
+            self.props.active_window.new_game()
 
     def on_about_activate(self, widget, data=None):
         """Show the about dialog."""
@@ -123,8 +120,9 @@ class MyApp(Adw.Application):
         about_dialog.set_application_name("solitude")
         about_dialog.set_version("1.0.0")
         about_dialog.set_authors(["Your Name"])
-        about_dialog.set_website("https://example.com", "Website")
-        about_dialog.present()
+        about_dialog.set_website("https://example.com")
+        about_dialog.set_website_label("Website")
+        about_dialog.present(self.props.active_window)
 
     def on_preferences_activate(self, widget, data=None):
         """Open preferences dialog using GSettings."""
@@ -155,8 +153,7 @@ class MyWindow(Gtk.Window):
         self.setup_ui()
 
         # Start a new game automatically
-        self._new_game()
-        self.refresh_ui()
+        self.new_game()
 
     def setup_ui(self):
         """Set up the user interface."""
@@ -181,9 +178,9 @@ class MyWindow(Gtk.Window):
         toolbar_box.set_margin_end(6)
         box.append(toolbar_box)
 
-        # New game button
+        # New game button – löst die App-Action 'new-game' aus (GNOME-Pattern)
         new_button = Gtk.Button(label="Neu")
-        new_button.connect("clicked", self.on_new_activate)
+        new_button.set_action_name("app.new-game")
         toolbar_box.append(new_button)
 
         # Game area – will hold the tableau piles
@@ -260,11 +257,11 @@ class MyWindow(Gtk.Window):
             self.game_area.append(pile_box)
 
     # ------------------------------------------------------------------
-    # Signal handlers
+    # Öffentliche API / Signal-Handler
     # ------------------------------------------------------------------
 
-    def on_new_activate(self, widget, data=None):
-        """Handle Neu button – start a new game."""
+    def new_game(self):
+        """Startet ein neues Spiel und aktualisiert die Anzeige."""
         self._new_game()
         self.refresh_ui()
 
