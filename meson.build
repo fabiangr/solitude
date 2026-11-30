@@ -55,3 +55,13 @@ install_data(
   'data/com.example.solitude.desktop',
   install_dir: join_paths(datadir, 'applications'),
 )
+
+# Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige)
+test(
+  'spielmechanik',
+  py,
+  args: ['-m', 'unittest', 'discover', '-s', 'tests'],
+  workdir: meson.project_source_root(),
+  env: ['PYTHONPATH=' + meson.project_source_root() / 'src'],
+  timeout: 120,
+)

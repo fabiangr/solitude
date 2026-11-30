@@ -39,6 +39,7 @@ BOARD_MARGINS = 12               # Rand um das gesamte Layout
 CONTROL_MARGINS = 6              # Rand um Kopfzeile und Spielfeld
 
 DROP_SNAP_FRACTION = 0.75        # Snap-Radius für Ablage (Anteil der Kartenbreite)
+STOCK_CLICK_THRESHOLD = 8        # max. Bewegung, die noch als Stock-Klick zählt
 
 MIN_WINDOW_WIDTH = 800           # Mindestfenstergröße (auch Default)
 MIN_WINDOW_HEIGHT = 600
@@ -64,7 +65,7 @@ class _DragState:
 
     ghost: CardWidget  # schwebende Kopie, folgt dem Cursor
     pile: Pile
-    card: Card
+    cards: list[Card]
     base_x: int      # Basis-X im Brett-Grundriss
     base_y: int      # Basis-Y im Brett-Grundriss
     start_x: float   # Cursor-Position beim Greifen (skaliert)
@@ -145,6 +146,9 @@ class MyWindow(Gtk.Window):
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
         self._entries: list[tuple[CardWidget, int, int, Pile]] = []
         self._drag: _DragState | None = None
+        self._stock_pressed = False  # Druck auf den Nachziehstapel
+        self._win_dialog_open = False
+        self._win_dialog = None
         self._layout_connected = False
         self.setup_ui()
         self.refresh_ui()
@@ -261,37 +265,49 @@ class MyWindow(Gtk.Window):
     def new_game(self) -> None:
         """Startet ein neues Spiel und aktualisiert die Anzeige."""
         self.game.new_game()
+        self._win_dialog_open = False
+        self._win_dialog = None
         self.refresh_ui()
 
     # ------------------------------------------------------------------
-    # Drag & Drop (regellos: oberste offene Karte auf einen Stapel ziehen)
+    # Drag & Drop und Stock (mit Klondike-Regeln)
     # ------------------------------------------------------------------
 
     def _on_drag_begin(self, _gesture, start_x: float, start_y: float) -> None:
-        """Drag-Start: oberste offene Karte unter dem Cursor aufnehmen."""
+        """Drag-Start: Ziehfähigkeit prüfen oder Stock-Klick merken."""
         hit = self._entry_at(start_x, start_y)
         if hit is None:
             return
-        widget, x, y, pile = hit
-        card = widget.card
-        # Nur die oberste offene Karte eines Stapels ist ziehbar; der
-        # verdeckte Stock-Top ist damit automatisch ausgeschlossen.
-        if card is None or not card.face_up or card is not pile.top():
+        _widget, x, y, pile = hit
+        # Nachziehstapel: Druck merken — beim Loslassen ohne Bewegung
+        # wird eine Karte gezogen (bzw. der Waste zurückgedreht)
+        if pile is self.game.stock:
+            self._stock_pressed = True
             return
-        # Karte sofort aus dem Modell nehmen: refresh_ui() zeigt an der
-        # Quelle dann die neue oberste Karte (bzw. den leeren Platz) —
-        # sie ist sichtbar, sobald sich die gezogene Karte wegbewegt,
-        # nicht erst beim Ablegen.
-        pile.take_top()
+        card = _widget.card
+        if card is None:
+            return
+        # Ziehbare Kartenfolge nach Klondike-Regeln (offene Folge ab der
+        # gefassten Karte; bei Waste/Foundation nur die Oberste)
+        cards = self.game.take_sequence(pile, card)
+        if not cards:
+            return
+        # Karten sofort aus dem Modell nehmen: refresh_ui() zeigt an der
+        # Quelle dann die neue oberste Karte (bzw. den leeren Platz) und
+        # deckt verdeckte Tableau-Karten auf — nicht erst beim Ablegen.
+        self.game.remove_cards(pile, cards)
         self.refresh_ui()
-        # Schwebende Kopie der gezogenen Karte, über allem anderen
+        # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
         px = round(x * self._scale)
         py = round(y * self._scale)
-        ghost = CardWidget(card, face_up=True)
-        ghost.set_scale(self._scale)
+        ghost = Gtk.Fixed()
+        for index, seq_card in enumerate(cards):
+            layer = CardWidget(seq_card, face_up=True)
+            layer.set_scale(self._scale)
+            ghost.put(layer, 0, round(index * FACE_UP_OFFSET * self._scale))
         self.board.put(ghost, px, py)
         self._drag = _DragState(
-            ghost=ghost, pile=pile, card=card, base_x=x, base_y=y,
+            ghost=ghost, pile=pile, cards=cards, base_x=x, base_y=y,
             start_x=start_x, start_y=start_y, last_px=px, last_py=py,
         )
 
@@ -309,26 +325,51 @@ class MyWindow(Gtk.Window):
         drag.last_py = py
 
     def _on_drag_end(self, _gesture, offset_x: float, offset_y: float) -> None:
-        """Drag-Ende: nächstgelegenen Stapel als Ziel nutzen, sonst zurück."""
+        """Drag-Ende: regelkonform ablegen oder Karten zurücklegen."""
         drag = self._drag
         if drag is None:
+            if self._stock_pressed:
+                self._stock_pressed = False
+                if math.hypot(offset_x, offset_y) <= STOCK_CLICK_THRESHOLD:
+                    self.game.draw_from_stock()
+                    self.refresh_ui()
             return
-        # Ziel: Cursor-Position am Ende (die Karte hängt am Cursor)
+        # Ziel: Cursor-Position am Ende (die Karten hängen am Cursor)
         cursor_x = drag.start_x + offset_x
         cursor_y = drag.start_y + offset_y
         target = self._drop_target_pile(cursor_x, cursor_y, exclude=drag.pile)
-        if target is not None:
-            target.add(drag.card)  # Karte wurde beim Start schon entnommen
+        if target is not None and self.game.can_drop(target, drag.cards):
+            self.game.drop_cards(target, drag.cards)
         else:
-            drag.pile.add(drag.card)  # kein Ziel → zurück auf den Quellstapel
+            self.game.restore_cards(drag.pile, drag.cards)
         self.refresh_ui()
+        self._check_win()
 
     def _on_drag_cancel(self, _gesture, _sequence) -> None:
         """Abgebrochener Drag (z. B. durch System): Karte zurück, Brett neu."""
         if self._drag is not None:
-            self._drag.pile.add(self._drag.card)
-            self._drag = None
+            self.game.restore_cards(self._drag.pile, self._drag.cards)
             self.refresh_ui()
+
+    def _check_win(self) -> None:
+        """Zeigt bei erfüllter Gewinnbedingung den Gewinn-Dialog."""
+        if self.game.is_won and not self._win_dialog_open:
+            self._win_dialog_open = True
+            dialog = Adw.AlertDialog(
+                heading="Gewonnen!",
+                body="Alle 52 Karten liegen auf den Zielstapeln.",
+            )
+            dialog.add_response("again", "Neues Spiel")
+            dialog.add_response("close", "Schließen")
+            dialog.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
+            dialog.connect("response", self._on_win_response)
+            self._win_dialog = dialog
+            dialog.present(self)
+
+    def _on_win_response(self, _dialog, response: str) -> None:
+        """Gewinn-Dialog: „Neues Spiel" startet eine neue Partie."""
+        if response == "again":
+            self.new_game()
 
     def _entry_at(
         self, px: float, py: float

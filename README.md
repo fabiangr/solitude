@@ -9,6 +9,7 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 ## Aktueller Stand
 
 - **Status**: Spielbare Karten-Ausgabe, App installierbar
+- **Spielmechanik**: Klondike-Regeln mit TDD-Unit-Tests (tests/)
 - **GTK 4.0 Anwendung**: Fenster mit HeaderBar, „Neu"-Button (`Strg+N`) und Karten-Feld
 - **Karten**: Cairo-gezeichnete Spielkarten (`CardWidget`) mit Rückseiten
 - **Spielmodell**: Stock, Waste, 4 Foundations, 7 Tableau getrennt vom UI (`game.py`, GTK-frei)
@@ -47,6 +48,9 @@ solitude/
         ├── main.py           # App, Fenster und Klondike-Darstellung
         ├── game.py           # Spielmodell: Karten, Stapel, Austeilen
         └── card_widget.py    # Cairo-gezeichnete Spielkarten
+├── tests/
+│   ├── test_game.py        # Spielmechanik (GTK-frei)
+│   └── test_ui_drag.py     # Drag-&-Drop-Integration (skip ohne Anzeige)
 ```
 
 ## Schnellstart
@@ -95,6 +99,23 @@ Hinweis: Ohne devel-Pakete laufen die pkg-config-Checks in meson.build bewusst
 weich und geben nur einen Hinweis aus. Für vollständige Build-Checks:
 `sudo dnf install gtk4-devel libadwaita-devel glib2-devel`.
 
+### Tests
+
+Die Spielmechanik ist TDD-getrieben mit Unit-Tests abgedeckt:
+
+```bash
+# Direkt (virtuelle Umgebung aktivieren)
+python -m unittest discover -s tests
+
+# Oder über Meson
+meson test -C builddir
+```
+
+`tests/test_game.py` prüft die GTK-freie Spiellogik (Ziehen, Ablegen,
+Aufdecken, Recycling, Gewinnbedingung). `tests/test_ui_drag.py` testet
+die Drag-&-Drop-Integration und überspringt sich automatisch, wenn
+keine GTK-Anzeige verfügbar ist.
+
 ## Entwicklungs-Roadmap (Iterationen)
 
 Das Projekt wird in kleinen, nachvollziehbaren Iterationen entwickelt:
@@ -104,7 +125,7 @@ Das Projekt wird in kleinen, nachvollziehbaren Iterationen entwickelt:
 3. **Iteration 3** ✅: Spielzustand bereinigt – Zustand im Fenster, `app.new-game`-Action, Tastenkürzel `Strg+N`
 4. **Iteration 4** ✅: Build-Grundlage – Meson setup/compile/install, Python-Paket + Launcher, Schema, Desktop-Eintrag
 5. **Iteration 5** ✅: Spielmodell (Stock, Waste, 4 Foundation, 7 Tableau) getrennt vom UI + klassisches Klondike-Startlayout
-6. **Iteration 6**: Erste Züge per Klick-Auswahl mit Zugvalidierung (Drag & Drop später)
+6. **Iteration 6** ✅: Klondike-Spielmechanik per Drag & Drop (Ziehen, Ablegen, Aufdecken, Recycling) inkl. Gewinnbedingung
 7. **Iteration 7**: GSettings/Präferenzen-Dialog, danach Flatpak-Manifest
 
 ## Wichtige Entscheidungen und Patterns

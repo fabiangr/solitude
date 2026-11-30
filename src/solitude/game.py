@@ -117,6 +117,16 @@ class Pile:
         """Nimmt die oberste Karte vom Stapel (None wenn leer)."""
         return self._cards.pop() if self._cards else None
 
+    def take_last(self, n: int) -> list[Card]:
+        """Nimmt die obersten n Karten (in Stapelreihenfolge) vom Stapel."""
+        if n <= 0:
+            return []
+        if n > len(self._cards):
+            raise ValueError("Nicht genug Karten im Stapel")
+        taken = self._cards[-n:]
+        del self._cards[-n:]
+        return taken
+
     def clear(self) -> None:
         """Entfernt alle Karten vom Stapel."""
         self._cards.clear()
@@ -148,6 +158,8 @@ class Game:
 
     FOUNDATION_COUNT = 4
     TABLEAU_COUNT = 7
+    SUITS = SUITS
+    RANKS = RANKS
 
     def __init__(self):
         self.stock = Stock()
@@ -184,3 +196,121 @@ class Game:
 
         # Rest des Decks liegt verdeckt als Nachziehstapel
         self.stock.extend(deck.deal_all())
+
+    # ------------------------------------------------------------------
+    # Spielmechanik (Klondike, Einzelkarten-Ziehen)
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def _rank_index(cls, card: Card) -> int:
+        """Position des Kartenrangs in RANKS (Ass = 0 … König = 12)."""
+        return cls.RANKS.index(card.rank)
+
+    def draw_from_stock(self) -> None:
+        """Klick auf den Nachziehstapel: Karte offen auf den Waste legen.
+
+        Ist der Stock leer, wird der Waste verdeckt zurückgedreht
+        (Recycling): Das Umkehren der Kartenliste sorgt dafür, dass im
+        neuen Zyklus dieselbe Zugreihenfolge entsteht wie zuvor.
+        """
+        if not self.stock.is_empty():
+            card = self.stock.take_top()
+            card.flip(True)
+            self.waste.add(card)
+        elif not self.waste.is_empty():
+            recycled = list(self.waste)
+            for card in recycled:
+                card.flip(False)
+            self.stock.extend(list(reversed(recycled)))
+            self.waste.clear()
+
+    def take_sequence(self, pile: Pile, card: Card | None) -> list[Card]:
+        """Kartenfolge, die ab `card` (inkl.) von `pile` gezogen werden darf.
+
+        Leere Liste, wenn der Zug nicht erlaubt ist (verdeckte Karte,
+        Nicht-Oberste bei Waste/Foundation, Nachziehstapel). Bei einer
+        Tableau-Säule können mehrere offene Karten als Folge gezogen
+        werden — sie muss absteigend und farbwechselnd sein.
+        """
+        if isinstance(pile, Stock) or pile.is_empty() or card is None:
+            return []
+        cards = list(pile)
+        if isinstance(pile, (Waste, Foundation)):
+            if card is not pile.top() or not card.face_up:
+                return []
+            return [card]
+        # Tableau: Teilfolge ab `card` bis zur Oberste
+        if card not in cards:
+            return []
+        tail = cards[cards.index(card):]
+        if any(not c.face_up for c in tail):
+            return []
+        for lower, upper in zip(tail, tail[1:]):
+            if self._rank_index(upper) != self._rank_index(lower) - 1:
+                return []
+            if upper.color == lower.color:
+                return []
+        return tail
+
+    def can_drop(self, pile: Pile, cards: list[Card]) -> bool:
+        """Regelprüfung: Darf die Kartenfolge auf `pile` abgelegt werden?
+
+        Foundation: nur einzelne Karten, Ass startet, sonst gleiches
+        Symbol mit nächsthöherem Rang. Tableau: auf leerer Säule nur
+        König(e-Folge), sonst absteigend mit wechselnder Farbe. Auf
+        Stock und Waste wird grundsätzlich nicht abgelegt.
+        """
+        if not cards or isinstance(pile, (Stock, Waste)):
+            return False
+        if isinstance(pile, Foundation):
+            if len(cards) != 1:
+                return False
+            card = cards[0]
+            if pile.is_empty():
+                return card.rank == "A"
+            top = pile.top()
+            return (
+                card.suit == top.suit
+                and self._rank_index(card) == self._rank_index(top) + 1
+            )
+        # Tableau
+        first = cards[0]
+        if pile.is_empty():
+            return first.rank == "K"
+        top = pile.top()
+        return (
+            first.color != top.color
+            and self._rank_index(first) == self._rank_index(top) - 1
+        )
+
+    def remove_cards(self, pile: Pile, cards: list[Card]) -> bool:
+        """Entfernt die oberste Kartenfolge `cards` aus `pile`.
+
+        Bei einer Tableau-Säule wird die dadurch frei werdende oberste
+        Karte aufgedeckt. Fehlschlag, wenn `cards` nicht exakt am
+        Stapelende liegt.
+        """
+        if not cards or cards[-1] is not pile.top():
+            return False
+        if list(pile)[-len(cards):] != list(cards):
+            return False
+        pile.take_last(len(cards))
+        if isinstance(pile, TableauPile) and not pile.is_empty():
+            pile.top().flip(True)
+        return True
+
+    def drop_cards(self, pile: Pile, cards: list[Card]) -> bool:
+        """Legt die Kartenfolge regelkonform auf `pile` ab."""
+        if not self.can_drop(pile, cards):
+            return False
+        pile.extend(list(cards))
+        return True
+
+    def restore_cards(self, pile: Pile, cards: list[Card]) -> None:
+        """Legt einen abgebrochenen Drag unverändert zurück auf `pile`."""
+        pile.extend(list(cards))
+
+    @property
+    def is_won(self) -> bool:
+        """Gewonnen, wenn alle 52 Karten auf den vier Foundations liegen."""
+        return all(len(pile) == len(self.RANKS) for pile in self.foundations)
