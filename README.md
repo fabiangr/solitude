@@ -74,7 +74,7 @@ cd solitude
 source .venv/bin/activate
 
 # Anwendung starten
-python src/gtk4app/main.py
+python src/solitude/main.py
 ```
 
 Alternativ kann die Anwendung auch direkt mit meson gebaut und installiert werden:
