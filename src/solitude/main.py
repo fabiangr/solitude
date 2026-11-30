@@ -7,7 +7,8 @@ import random
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Adw, Gio
+from gi.repository import Gtk, Adw, Gio, Gdk
+import os
 
 # ---------------------------------------------------------------------------
 # Card and Deck data models
@@ -73,6 +74,17 @@ class MyApp(Adw.Application):
 
     def on_startup(self):
         """Called on application startup - build actions and menus."""
+        # Load custom CSS for card styling
+        css_provider = Gtk.CssProvider()
+        css_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'src', 'assets.css')
+        if os.path.exists(css_path):
+            css_provider.load_from_path(css_path)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
+            css_provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_USER
+        )
+
         # About action
         about_action = Gio.SimpleAction.new("about", None)
         about_action.connect("activate", self.on_about_activate)
@@ -245,11 +257,15 @@ class MyWindow(Gtk.Window):
                 label = Gtk.Label(label=str(card))
                 # Make the label look like a card with appropriate styling
                 label.add_css_class("card-label")
-                # Optional: color the suit text
+                # Add frame class
+                label.add_css_class("card-frame")
+                # Set suit text color
                 if card.color == "red":
                     label.set_css_classes(["red-suit"])
                 else:
                     label.set_css_classes(["black-suit"])
+                # Force style update and redraw
+                label.queue_draw()
                 pile_box.append(label)
 
             self.game_area.append(pile_box)
