@@ -8,12 +8,11 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 
 ## Aktueller Stand
 
-- **Status**: Projekt-Skelett erstellt und startbar
-- **GTK 4.0 Anwendung**: Basisfenster mit Header und Willkommenstext funktioniert
-- **Adw.Application**: Struktur implementiert und lauffähig
-- **GSettings Schema**: Konfiguriert für Fenster-Präferenzen
-- **GResource**: Ressourcen-Dateien sind eingerichtet
-- **Meson.Build**: Build-System konfiguriert
+- **Status**: Spielbare Karten-Ausgabe, App installierbar
+- **GTK 4.0 Anwendung**: Fenster mit HeaderBar, „Neu"-Button (`Strg+N`) und Karten-Feld
+- **Karten**: Cairo-gezeichnete Spielkarten (`CardWidget`) mit Rückseiten
+- **GSettings Schema**: Konfiguriert für Fenster-Präferenzen (Nutzung ab Iteration 7)
+- **Meson.Build**: Setup, Compile und Install (destdir) laufen durch
 
 ## Technologiestack
 
@@ -21,7 +20,6 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 - **libadwaita** für natives GNOME-Look-and-Feel
 - **Python 3.12+** mit Type Hints
 - **GSettings** für anwendungsspezifische Präferenzen
-- **GResource** für einbetten von UI-Ressourcen
 - **Wayland** als Display-Server (sowie X11-Kompatibilität)
 - **Flatpak** für Distribution
 
@@ -30,11 +28,10 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 ```
 solitude/
 ├── .venv/                    # Python virtuelle Umgebung
-├── data/                     # Konfigurations- und Ressourcen-Dateien
-│   ├── com.example.solitude.gschema.xml  # GSettings Schema
+├── data/                     # Installations- und Konfigurations-Dateien
+│   ├── com.example.solitude.gschema.xml  # GSettings Schema (Nutzung ab Iteration 7)
 │   ├── com.example.solitude.desktop      # .desktop Datei für Menüs
-│   ├── gsrc.gresource.xml               # GResource Konfiguration
-│   └── ui/main.ui                       # UI-Definition (Glade/GTK)
+│   └── solitude-launcher.in              # Template für bin/solitude
 ├── (interne Notizen)         # nicht öffentlich
 │   ├── activeContext.md
 │   ├── projectbrief.md
@@ -45,7 +42,8 @@ solitude/
 └── src/
     └── solitude/
         ├── __init__.py
-        └── main.py           # Hauptanwendungscode
+        ├── main.py           # Hauptanwendungscode (App, Fenster, Spiellogik)
+        └── card_widget.py    # Cairo-gezeichnete Spielkarten
 ```
 
 ## Schnellstart
@@ -80,7 +78,7 @@ python src/solitude/main.py
 Alternativ kann die Anwendung mit meson gebaut und installiert werden:
 
 ```bash
-# Bauen (Schema/GResource-Schritte, sofern die glib-Tools vorhanden sind)
+# Bauen (Schema-Kompilierung läuft im post_install-Schritt)
 meson setup builddir
 meson compile -C builddir
 
@@ -90,37 +88,21 @@ meson install -C builddir
 # … danach steht `solitude` in $HOME/.local/bin bereit
 ```
 
-Hinweis: Für vollständige Build-Checks und das GResource-Bundle werden die
-devel-Pakete benötigt (Fedora: `sudo dnf install gtk4-devel libadwaita-devel glib2-devel`).
+Hinweis: Ohne devel-Pakete laufen die pkg-config-Checks in meson.build bewusst
+weich und geben nur einen Hinweis aus. Für vollständige Build-Checks:
+`sudo dnf install gtk4-devel libadwaita-devel glib2-devel`.
 
 ## Entwicklungs-Roadmap (Iterationen)
 
 Das Projekt wird in kleinen, nachvollziehbaren Iterationen entwickelt:
 
-1. **Iteration 1**: Grundlegendes UI-Layout (Fertiggestellt)
-   - Hauptfenster mit Header-Bar
-   - Willkommens-Label
-   - Status-Leiste
-
-2. **Iteration 2**: Spiel-Feld und Karten-Widget
-   - Solitaire-Spielfeld erstellen
-   - Karten-Widget mit GTK 4.0
-
-3. **Iteration 3**: Spiel-Mechanik
-   - Karten-Ziehen und Ablegen
-   - Stapeln und Verschieben
-
-4. **Iteration 4**: GSettings Integration
-   - Präferenzen-Dialog für Kartendesign
-   - Rückseiten- und Vorderseiten-Optionen
-
-5. **Iteration 5**: About-Dialog und Help
-   - Erweiterte About-Informationen
-   - Hilfetexte
-
-6. **Iteration 6**: Flatpak und Sandbox-Tests
-   - Flatpak-Manifest erstellen
-   - Sandbox-Kompatibilität testen
+1. **Iteration 1** ✅: UI-Grundlagen stabilisiert (CSS-Pfad-Bug, `get_children()`-Fix, ungültiges `text-align` im CSS)
+2. **Iteration 2** ✅: Kartenoptik – Cairo-CardWidget mit Poker-Proportionen, Eck-Indizes, Vektor-Suit-Symbolen und Rückseiten
+3. **Iteration 3** ✅: Spielzustand bereinigt – Zustand im Fenster, `app.new-game`-Action, Tastenkürzel `Strg+N`
+4. **Iteration 4** ✅: Build-Grundlage – Meson setup/compile/install, Python-Paket + Launcher, Schema, Desktop-Eintrag
+5. **Iteration 5**: Spielmodell (Stock, Waste, 4 Foundation, 7 Tableau) getrennt vom UI
+6. **Iteration 6**: Erste Züge per Klick-Auswahl mit Zugvalidierung (Drag & Drop später)
+7. **Iteration 7**: GSettings/Präferenzen-Dialog, danach Flatpak-Manifest
 
 ## Wichtige Entscheidungen und Patterns
 

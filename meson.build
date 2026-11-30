@@ -42,22 +42,6 @@ configure_file(
   install_dir: get_option('bindir'),
 )
 
-# GResource-Bundle (App lädt es zur Laufzeit ab der Ressourcen-Integration)
-glib_compile_resources = find_program('glib-compile-resources', required: false)
-if glib_compile_resources.found()
-  gresource = gnome.compile_resources(
-    'gsrc',
-    'data/gsrc.gresource.xml',
-    gresource_bundle: true,
-  )
-  install_data(
-    gresource,
-    install_dir: join_paths(datadir, 'solitude'),
-  )
-else
-  message('Hinweis: glib-compile-resources nicht gefunden – GResource-Bundle wird übersprungen (z. B. glib2-devel installieren).')
-endif
-
 # GSettings-Schema
 install_data(
   'data/com.example.solitude.gschema.xml',
