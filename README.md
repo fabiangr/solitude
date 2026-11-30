@@ -77,13 +77,21 @@ source .venv/bin/activate
 python src/solitude/main.py
 ```
 
-Alternativ kann die Anwendung auch direkt mit meson gebaut und installiert werden:
+Alternativ kann die Anwendung mit meson gebaut und installiert werden:
 
 ```bash
+# Bauen (Schema/GResource-Schritte, sofern die glib-Tools vorhanden sind)
 meson setup builddir
 meson compile -C builddir
-./builddir/solitude
+
+# Installieren, z. B. in die Nutzer-Umgebung:
+meson setup builddir --prefix=$HOME/.local
+meson install -C builddir
+# … danach steht `solitude` in $HOME/.local/bin bereit
 ```
+
+Hinweis: Für vollständige Build-Checks und das GResource-Bundle werden die
+devel-Pakete benötigt (Fedora: `sudo dnf install gtk4-devel libadwaita-devel glib2-devel`).
 
 ## Entwicklungs-Roadmap (Iterationen)
 

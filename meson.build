@@ -1,58 +1,72 @@
-project('solitude', 'Python', 'C',
-    version: '1.0.0',
-    language: 'c',
+# solitude – Solitaire für GNOME (Python/GTK4 + libadwaita)
+project(
+  'solitude',
+  version: '1.0.0',
+  meson_version: '>=1.0.0',
 )
 
-# Python bindings
-py = import('python')
+gnome = import('gnome')
+py = import('python').find_installation('python3')
 
-# GTK 4 and libadwaita dependencies
-gtk_dep = dependency('gtk4', version: '4.0')
-adwaita_dep = dependency('libadwaita', version: '1')
+# Systemabhängigkeiten. Die Runtime kommt über PyGObject; die Checks sind
+# bewusst weich (required: false), damit der Build auch ohne installierte
+# -devel-Pakete durchläuft. Flatpak definiert später die harten Abhängigkeiten.
+gtk_dep = dependency('gtk4', version: '>=4.0', required: false)
+adwaita_dep = dependency('libadwaita-1', version: '>=1.4', required: false)
+glib_dep = dependency('glib-2.0', version: '>=2.66', required: false)
+if not gtk_dep.found() or not adwaita_dep.found() or not glib_dep.found()
+  message('Hinweis: gtk4/libadwaita/glib pkg-config-Module nicht gefunden – devel-Pakete installieren für vollständige Checks.')
+endif
 
-# GSettings schema
-gschema_dep = dependency('glib-2.0')
+prefix = get_option('prefix')
+datadir = join_paths(prefix, get_option('datadir'))
 
-# Resource file
-rsrc = 'data/gsrc.gresource.xml'
-rsrc_compile = configure_file(
-    input: rsrc,
-    output: 'gsrc.gresource.xml',
+# Python-Paket (z. B. lib/python3.X/site-packages/solitude)
+py.install_sources(
+  [
+    'src/solitude/__init__.py',
+    'src/solitude/main.py',
+    'src/solitude/card_widget.py',
+  ],
+  subdir: 'solitude',
 )
 
-# Create the GResource
-gtkresource = new_resource('gsrc.gresource', rsrc_compile)
-
-# Install the GSettings schema
-gschema_in = 'data/com.example.solitaire.gschema.xml'
-gschema_compile = configure_file(
-    input: gschema_in,
-    output: 'com.example.solitaire.gschema.xml',
+# Launcher (bin/solitude) – generiert aus dem Template
+launcher_conf = configuration_data()
+launcher_conf.set('PYTHON', py.full_path())
+configure_file(
+  input: 'data/solitude-launcher.in',
+  output: 'solitude',
+  configuration: launcher_conf,
+  install: true,
+  install_dir: get_option('bindir'),
 )
+
+# GResource-Bundle (App lädt es zur Laufzeit ab der Ressourcen-Integration)
+glib_compile_resources = find_program('glib-compile-resources', required: false)
+if glib_compile_resources.found()
+  gresource = gnome.compile_resources(
+    'gsrc',
+    'data/gsrc.gresource.xml',
+    gresource_bundle: true,
+  )
+  install_data(
+    gresource,
+    install_dir: join_paths(datadir, 'solitude'),
+  )
+else
+  message('Hinweis: glib-compile-resources nicht gefunden – GResource-Bundle wird übersprungen (z. B. glib2-devel installieren).')
+endif
+
+# GSettings-Schema
 install_data(
-    gschema_compile,
-    install_dir: join_paths(get_option('prefix'), 'share', 'glib-2.0', 'schemas'),
-    filename: 'com.example.solitaire.gschema.xml',
+  'data/com.example.solitude.gschema.xml',
+  install_dir: join_paths(datadir, 'glib-2.0', 'schemas'),
 )
+gnome.post_install(glib_compile_schemas: true)
 
-# Create executable
-executable = executable(
-    'solitude',
-    'src/gtk4app/main.py',
-    install: true,
-    dependencies: [gtk_dep, adwaita_dep, gschema_dep, py],
-)
-
-# Associate the .desktop file
-data(
-    'data/com.example.solitude.desktop',
-    install_dir: join_paths(get_option('prefix'), 'share', 'applications'),
-    install_filenames: ['com.example.solitude.desktop'],
-)
-
-# Install the GResource
-data(
-    rsrc_compile,
-    install_dir: join_paths(get_option('prefix'), 'share', 'glib-2.0', 'resources'),
-    install_filenames: ['gsrc.gresource.xml'],
+# Desktop-Eintrag
+install_data(
+  'data/com.example.solitude.desktop',
+  install_dir: join_paths(datadir, 'applications'),
 )

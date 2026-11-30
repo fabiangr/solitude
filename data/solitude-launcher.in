@@ -1,0 +1,8 @@
+#!@PYTHON@
+# Launcher für solitude – generiert von Meson (data/solitude-launcher.in).
+import sys
+
+from solitude.main import main
+
+if __name__ == '__main__':
+    sys.exit(main())

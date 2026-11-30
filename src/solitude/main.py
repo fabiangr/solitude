@@ -10,8 +10,11 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, Gio, Gdk
 import os
 
-# card_widget liegt im selben Ordner wie main.py (Start als Skript)
-from card_widget import CardWidget
+# card_widget: als installiertes Paket relativ, beim Skript-Start direkt
+try:
+    from .card_widget import CardWidget  # installiert als solitude.main
+except ImportError:  # direkter Skript-Start: python src/solitude/main.py
+    from card_widget import CardWidget
 
 # ---------------------------------------------------------------------------
 # Card and Deck data models
@@ -267,9 +270,9 @@ class MyWindow(Gtk.Window):
 
 
 def main():
-    """Main entry point."""
+    """Main entry point. Gibt den Exit-Code der Anwendung zurück."""
     app = MyApp()
-    app.run()
+    return app.run()
 
 if __name__ == "__main__":
     main()
