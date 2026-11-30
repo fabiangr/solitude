@@ -76,7 +76,7 @@ class MyApp(Adw.Application):
         """Called on application startup - build actions and menus."""
         # Load custom CSS for card styling
         css_provider = Gtk.CssProvider()
-        css_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'src', 'assets.css')
+        css_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'assets.css')
         if os.path.exists(css_path):
             css_provider.load_from_path(css_path)
         Gtk.StyleContext.add_provider_for_display(
@@ -225,13 +225,12 @@ class MyWindow(Gtk.Window):
 
     def refresh_ui(self):
         """Clear and rebuild the card display in the game area."""
-        # Remove old card widgets
-        try:
-            children = self.game_area.get_children()
-        except AttributeError:
-            children = []
-        for child in children:
+        # Remove old card widgets (GTK 4: no get_children(), iterate manually)
+        child = self.game_area.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
             self.game_area.remove(child)
+            child = next_child
 
         # If there are no cards (should not happen), show placeholder
         if not any(self.tableau):
