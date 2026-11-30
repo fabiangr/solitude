@@ -56,32 +56,65 @@ class CardWidget(Gtk.DrawingArea):
         super().__init__()
         self.card = card
         self.face_up = face_up
+        self._scale = 1.0
 
         self.set_content_width(CARD_WIDTH)
         self.set_content_height(CARD_HEIGHT)
         self.set_draw_func(self.on_draw)
 
     # ------------------------------------------------------------------
+    # Skalierung
+    # ------------------------------------------------------------------
+
+    def set_scale(self, scale: float) -> None:
+        """Setzt den Anzeige-Maßstab (1.0 = Basisgröße 70x98 px).
+
+        Das Widget beantragt die skalierte Größe; gezeichnet wird in
+        Basisgeometrie und per Cairo-Transformation hochgerechnet,
+        damit Vektorpfade und Linienbreiten mitskalieren.
+        """
+        self._scale = scale
+        self.set_size_request(round(CARD_WIDTH * scale), round(CARD_HEIGHT * scale))
+        self.queue_draw()
+
+    @property
+    def scale(self) -> float:
+        """Aktueller Anzeige-Maßstab."""
+        return self._scale
+
+    # ------------------------------------------------------------------
     # Zeichnen
     # ------------------------------------------------------------------
 
     def on_draw(self, _area, cr, width, height, _user_data=None) -> None:
-        """Draw-Funktion: Kartenkörper, dann Vorder- oder Rückseite."""
+        """Draw-Funktion: zeichnet in Basisgeometrie, skaliert aufs Widget.
+
+        Alle Koordinaten beziehen sich auf CARD_WIDTH x CARD_HEIGHT;
+        der Cairo-Kontext wird auf die tatsächliche Widgetgröße
+        hochskaliert, sodass Vektorpfade, Schriften und Linienbreiten
+        mitskalieren.
+        """
+        if width <= 0 or height <= 0:
+            return
+        scale = min(width / CARD_WIDTH, height / CARD_HEIGHT)
+        cr.save()
+        cr.scale(scale, scale)
+
         # Kartenkörper: weiße Fläche, abgerundete Ecken, feiner Rand
-        self._rounded_rect(cr, 1, 1, width - 2, height - 2, CORNER_RADIUS)
+        self._rounded_rect(cr, 1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, CORNER_RADIUS)
         cr.set_source_rgb(1, 1, 1)
         cr.fill_preserve()
         cr.set_source_rgb(*BORDER)
         cr.set_line_width(1.5)
         cr.stroke()
 
-        if self.card is None:
-            return
+        if self.card is not None:
+            if self.face_up:
+                self._draw_front(cr, self.card, CARD_WIDTH, CARD_HEIGHT)
+            else:
+                self._draw_back(cr, CARD_WIDTH, CARD_HEIGHT)
 
-        if self.face_up:
-            self._draw_front(cr, self.card, width, height)
-        else:
-            self._draw_back(cr, width, height)
+        cr.restore()
 
     def _draw_front(self, cr, card: Card, width: int, height: int) -> None:
         """Vorderseite: Eck-Indizes und großes Suit-Symbol."""
