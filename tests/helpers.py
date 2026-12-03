@@ -1,0 +1,33 @@
+"""Gemeinsame Helfer für die Spielmechanik-Tests (GTK-frei).
+
+Jeder Testfall liegt in einer eigenen Datei tests/should_*.py. Ausführen:
+
+    python -m unittest discover -s tests -p 'should_*.py'
+oder
+    meson test -C builddir
+"""
+import sys
+from pathlib import Path
+
+_SRC = str(Path(__file__).resolve().parents[1] / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+
+from solitude.game import Card, Game  # noqa: E402
+
+
+def fresh_game() -> Game:
+    """Spiel mit geleerten Stapeln für deterministische Tests."""
+    game = Game()
+    game.stock.clear()
+    game.waste.clear()
+    for pile in game.foundations:
+        pile.clear()
+    for pile in game.tableau:
+        pile.clear()
+    return game
+
+
+def card(suit: str, rank: str, face_up: bool = True) -> Card:
+    """Karte in Kurzschreibweise."""
+    return Card(suit, rank, face_up)

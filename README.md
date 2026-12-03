@@ -49,8 +49,9 @@ solitude/
         ├── game.py           # Spielmodell: Karten, Stapel, Austeilen
         └── card_widget.py    # Cairo-gezeichnete Spielkarten
 ├── tests/
-│   ├── test_game.py        # Spielmechanik (GTK-frei)
-│   └── test_ui_drag.py     # Drag-&-Drop-Integration (skip ohne Anzeige)
+│   ├── helpers.py             # Gemeinsame Helfer für die Spielmechanik-Tests
+│   ├── ui_support.py          # Gemeinsame UI-Testbasis (skip ohne Anzeige)
+│   └── should_*.py            # je ein Testfall pro Datei (should_<beschreibung>.py)
 ```
 
 ## Schnellstart
@@ -101,20 +102,22 @@ weich und geben nur einen Hinweis aus. Für vollständige Build-Checks:
 
 ### Tests
 
-Die Spielmechanik ist TDD-getrieben mit Unit-Tests abgedeckt:
+Die Spielmechanik ist TDD-getrieben mit Unit-Tests abgedeckt. Jeder Testfall
+liegt in einer eigenen Datei `tests/should_<beschreibung>.py`:
 
 ```bash
 # Direkt (virtuelle Umgebung aktivieren)
-python -m unittest discover -s tests
+python -m unittest discover -s tests -p 'should_*.py'
 
 # Oder über Meson
 meson test -C builddir
 ```
 
-`tests/test_game.py` prüft die GTK-freie Spiellogik (Ziehen, Ablegen,
-Aufdecken, Recycling, Gewinnbedingung). `tests/test_ui_drag.py` testet
-die Drag-&-Drop-Integration und überspringt sich automatisch, wenn
-keine GTK-Anzeige verfügbar ist.
+Die Dateien `should_*` um `game.py` prüfen die GTK-freie Spiellogik
+(Ziehen, Ablegen, Aufdecken, Recycling, Gewinnbedingung) und nutzen die
+Helfer aus `tests/helpers.py`. Die UI-Tests zur Drag-&-Drop-Integration
+bauen auf der gemeinsamen Basis `tests/ui_support.py` auf und überspringen
+sich automatisch, wenn keine GTK-Anzeige verfügbar ist.
 
 ## Entwicklungs-Roadmap (Iterationen)
 

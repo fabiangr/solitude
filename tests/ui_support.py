@@ -1,0 +1,138 @@
+"""Gemeinsame Basis der Drag-&-Drop-UI-Tests.
+
+Benötigt eine GTK-Anzeige (Display) — andernfalls werden die Tests
+übersprungen. Die eigentlichen Testfälle liegen in should_*.py.
+"""
+import sys
+import time
+import unittest
+from pathlib import Path
+
+_SRC = str(Path(__file__).resolve().parents[1] / "src")
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+
+import gi  # noqa: E402
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+
+from gi.repository import Gtk, GLib  # noqa: E402
+
+from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
+from solitude.game import Card, Game  # noqa: E402
+from solitude.main import MyWindow, COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
+
+# Re-Exports: Testfälle beziehen Konstanten und Helfer aus diesem Modul.
+__all__ = [
+    "GTK_DISPLAY",
+    "UIDragTestCase",
+    "CARD_WIDTH",
+    "CARD_HEIGHT",
+    "COLUMN_PITCH",
+    "TABLEAU_TOP",
+    "card",
+]
+
+try:
+    GTK_DISPLAY = bool(Gtk.init_check())
+except Exception:  # pragma: no cover - fehlende GTK-Bindings
+    GTK_DISPLAY = False
+
+
+def card(suit: str, rank: str, face_up: bool = True) -> Card:
+    """Karte in Kurzschreibweise."""
+    return Card(suit, rank, face_up)
+
+
+_app = None
+
+
+def _shared_app() -> Gtk.Application:
+    """Eine Application pro Prozess (Testmodule teilen die Registrierung)."""
+    global _app
+    if _app is None:
+        _app = Gtk.Application()
+        _app.register(None)
+    return _app
+
+
+@unittest.skipUnless(GTK_DISPLAY, "GTK-Anzeige nicht verfügbar")
+class UIDragTestCase(unittest.TestCase):
+    """Gemeinsame Basis: Fenster mit deterministischem, geleertem Brett."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = _shared_app()
+
+    def setUp(self):
+        self.win = MyWindow(self.app)
+        self.win.present()
+        self._pump(200)
+        game = self.win.game
+        game.stock.clear()
+        game.waste.clear()
+        for pile in game.foundations:
+            pile.clear()
+        for pile in game.tableau:
+            pile.clear()
+        self.win.refresh_ui()
+        self._pump(100)
+
+    def tearDown(self):
+        self.win.destroy()
+        self._pump(100)
+
+    # -- Hilfs ------------------------------------------------------------
+
+    def _pump(self, ms: int = 200) -> None:
+        deadline = GLib.get_monotonic_time() + ms * 1000
+        while GLib.get_monotonic_time() < deadline:
+            GLib.MainContext.default().iteration(False)
+            time.sleep(0.01)
+
+    def _top_entry(self, pile):
+        return [e for e in self.win._entries if e[3] is pile][-1]
+
+    def _center(self, entry):
+        _w, x, y, _p = entry
+        return ((x + CARD_WIDTH / 2) * self.win._scale,
+                (y + CARD_HEIGHT / 2) * self.win._scale)
+
+    def _drag(self, pile, dx: float, dy: float) -> None:
+        """Simuliert Greifen der obersten Karte und Loslassen mit Offset."""
+        entry = self._top_entry(pile)
+        px, py = self._center(entry)
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+    def _stock_click(self, dx: float = 0.0, dy: float = 0.0) -> None:
+        entry = self._top_entry(self.win.game.stock)
+        px, py = self._center(entry)
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+    def _double_click(self, pile) -> None:
+        """Simuliert Doppelklick auf die oberste Karte eines Stapels."""
+        entry = self._top_entry(pile)
+        px, py = self._center(entry)
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_end(None, 0.0, 0.0)  # erste Taste wieder los
+        self.win._on_drag_begin(None, px, py)  # zweiter Press → Doppelklick
+
+    def _rebuild(self) -> None:
+        """Brett nach manuellen Modell-Änderungen neu aufbauen."""
+        self.win.refresh_ui()
+        self._pump(80)
+
+    def _fill_almost_won(self) -> None:
+        """Fast gewonnen: ♠/♥/♦ komplett, ♣ bis Dame — ♣K liegt auf Tableau 0."""
+        game = self.win.game
+        game.foundations[0].extend(card("♠", r) for r in Game.RANKS)
+        game.foundations[1].extend(card("♥", r) for r in Game.RANKS)
+        game.foundations[2].extend(card("♦", r) for r in Game.RANKS)
+        game.foundations[3].extend(card("♣", r) for r in Game.RANKS[:-1])
+        game.tableau[0].add(card("♣", "K"))
+        self._rebuild()

@@ -56,11 +56,12 @@ install_data(
   install_dir: join_paths(datadir, 'applications'),
 )
 
-# Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige)
+# Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige).
+# Jeder Testfall liegt in einer eigenen Datei tests/should_<beschreibung>.py.
 test(
   'spielmechanik',
   py,
-  args: ['-m', 'unittest', 'discover', '-s', 'tests'],
+  args: ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'should_*.py'],
   workdir: meson.project_source_root(),
   env: ['PYTHONPATH=' + meson.project_source_root() / 'src'],
   timeout: 120,
