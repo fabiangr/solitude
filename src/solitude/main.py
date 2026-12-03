@@ -7,6 +7,7 @@ in game.py. Das Fenster liest das Modell und rendert es per CardWidget
 """
 
 import math
+import time
 from dataclasses import dataclass
 
 import gi
@@ -19,10 +20,10 @@ from gi.repository import Gtk, Adw, Gio
 # Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
     from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
-    from .game import Card, Game, Pile
+    from .game import Card, Game, Pile, TableauPile, Waste
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
-    from game import Card, Game, Pile
+    from game import Card, Game, Pile, TableauPile, Waste
 
 
 # ---------------------------------------------------------------------------
@@ -39,6 +40,8 @@ BOARD_MARGINS = 12               # Rand um das gesamte Layout
 CONTROL_MARGINS = 6              # Rand um Kopfzeile und Spielfeld
 
 STOCK_CLICK_THRESHOLD = 8        # max. Bewegung, die noch als Stock-Klick zählt
+DOUBLE_CLICK_DISTANCE = 5        # max. Abstand zweier Presses eines Doppelklicks
+DOUBLE_CLICK_TIME_MS = 400       # Fallback, falls Gtk.Settings nicht abfragbar
 
 MIN_WINDOW_WIDTH = 800           # Mindestfenstergröße (auch Default)
 MIN_WINDOW_HEIGHT = 600
@@ -144,6 +147,7 @@ class MyWindow(Gtk.Window):
         self._entries: list[tuple[CardWidget, int, int, Pile]] = []
         self._drag: _DragState | None = None
         self._stock_pressed = False  # Druck auf den Nachziehstapel
+        self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
         self._win_dialog_open = False
         self._win_dialog = None
         self._layout_connected = False
@@ -271,7 +275,13 @@ class MyWindow(Gtk.Window):
     # ------------------------------------------------------------------
 
     def _on_drag_begin(self, _gesture, start_x: float, start_y: float) -> None:
-        """Drag-Start: Ziehfähigkeit prüfen oder Stock-Klick merken."""
+        """Drag-Start: Doppelklick auswerten, Ziehfähigkeit prüfen, Stock merken."""
+        is_double = self._is_double_click(start_x, start_y)
+        self._last_press = (time.monotonic(), start_x, start_y)
+        # Doppelklick: oberste Karte direkt auf die passende Foundation
+        # befördern — passt sie nirgendwohin, startet ganz normal ein Drag
+        if is_double and self._auto_move_to_foundation(start_x, start_y):
+            return
         hit = self._entry_at(start_x, start_y)
         if hit is None:
             return
@@ -350,6 +360,62 @@ class MyWindow(Gtk.Window):
         if self._drag is not None:
             self.game.restore_cards(self._drag.pile, self._drag.cards)
             self.refresh_ui()
+
+    # ------------------------------------------------------------------
+    # Doppelklick: oberste Karte direkt auf die passende Foundation
+    # ------------------------------------------------------------------
+
+    def _auto_move_to_foundation(self, x: float, y: float) -> bool:
+        """Befördert die Karte am Punkt regelkonform auf eine Foundation.
+
+        Nur offene oberste Karten von Tableau oder Waste kommen infrage;
+        gewählt wird die erste Foundation, die die Karte laut Regeln
+        aufnimmt. Passt die Karte nirgendwohin (oder ist nicht einzeln
+        entnehmbar), geschieht nichts und der Press fällt ins normale
+        Drag-Verhalten zurück.
+        """
+        hit = self._entry_at(x, y)
+        if hit is None:
+            return False
+        _widget, _x, _y, pile = hit
+        card = _widget.card
+        if (card is None or not card.face_up
+                or not isinstance(pile, (Waste, TableauPile))):
+            return False
+        cards = self.game.take_sequence(pile, card)
+        if len(cards) != 1:
+            return False  # Foundations nehmen nur einzelne Karten auf
+        target = next(
+            (f for f in self.game.foundations if self.game.can_drop(f, cards)),
+            None,
+        )
+        if target is None:
+            return False
+        self.game.remove_cards(pile, cards)
+        self.game.drop_cards(target, cards)
+        # Aufdeckung der Quellsäule wie bei jedem erfolgreichen Ablegen
+        self.game.reveal_tableau_top(pile)
+        self.refresh_ui()
+        self._check_win()
+        return True
+
+    def _is_double_click(self, x: float, y: float) -> bool:
+        """True, wenn dieser Press zeitlich und örtlich am vorigen hängt."""
+        if self._last_press is None:
+            return False
+        last_time, last_x, last_y = self._last_press
+        elapsed_ms = (time.monotonic() - last_time) * 1000
+        if elapsed_ms > self._double_click_time_ms():
+            return False
+        return math.hypot(x - last_x, y - last_y) <= DOUBLE_CLICK_DISTANCE
+
+    @staticmethod
+    def _double_click_time_ms() -> int:
+        """Doppelklick-Intervall aus den GTK-Einstellungen (Fallback 400 ms)."""
+        settings = Gtk.Settings.get_default()
+        if settings is None:
+            return DOUBLE_CLICK_TIME_MS
+        return settings.get_property("gtk-double-click-time")
 
     def _check_win(self) -> None:
         """Zeigt bei erfüllter Gewinnbedingung den Gewinn-Dialog."""
