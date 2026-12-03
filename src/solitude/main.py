@@ -25,25 +25,24 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from game import Card, Game, Pile, TableauPile, Waste
 
-
 # ---------------------------------------------------------------------------
 # Spielfeld-Geometrie (klassisches Klondike-Layout)
 # ---------------------------------------------------------------------------
 
-COLUMN_GAP = 10                  # horizontale Lücke zwischen Spalten
-COLUMN_PITCH = CARD_WIDTH + COLUMN_GAP   # Spaltenraster: Kartenbreite + Lücke
-TABLEAU_TOP = CARD_HEIGHT + 16   # Y-Position der 7 Spielsäulen
-FACE_DOWN_OFFSET = 12            # vertikaler Versatz verdeckter Karten
-FACE_UP_OFFSET = 24              # vertikaler Versatz offener Karten
+COLUMN_GAP = 10  # horizontale Lücke zwischen Spalten
+COLUMN_PITCH = CARD_WIDTH + COLUMN_GAP  # Spaltenraster: Kartenbreite + Lücke
+TABLEAU_TOP = CARD_HEIGHT + 16  # Y-Position der 7 Spielsäulen
+FACE_DOWN_OFFSET = 12  # vertikaler Versatz verdeckter Karten
+FACE_UP_OFFSET = 24  # vertikaler Versatz offener Karten
 
-BOARD_MARGINS = 12               # Rand um das gesamte Layout
-CONTROL_MARGINS = 6              # Rand um Kopfzeile und Spielfeld
+BOARD_MARGINS = 12  # Rand um das gesamte Layout
+CONTROL_MARGINS = 6  # Rand um Kopfzeile und Spielfeld
 
-STOCK_CLICK_THRESHOLD = 8        # max. Bewegung, die noch als Stock-Klick zählt
-DOUBLE_CLICK_DISTANCE = 5        # max. Abstand zweier Presses eines Doppelklicks
-DOUBLE_CLICK_TIME_MS = 400       # Fallback, falls Gtk.Settings nicht abfragbar
+STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
+DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
+DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
 
-MIN_WINDOW_WIDTH = 800           # Mindestfenstergröße (auch Default)
+MIN_WINDOW_WIDTH = 800  # Mindestfenstergröße (auch Default)
 MIN_WINDOW_HEIGHT = 600
 
 # Grundriss des Bretts in Basisgröße — Grundlage der Brett-Skalierung:
@@ -68,9 +67,9 @@ class _DragState:
     ghost: CardWidget  # schwebende Kopie, folgt dem Cursor
     pile: Pile
     cards: list[Card]
-    base_x: int      # Basis-X im Brett-Grundriss
-    base_y: int      # Basis-Y im Brett-Grundriss
-    last_px: int     # zuletzt zugewiesene Position (skaliert)
+    base_x: int  # Basis-X im Brett-Grundriss
+    base_y: int  # Basis-Y im Brett-Grundriss
+    last_px: int  # zuletzt zugewiesene Position (skaliert)
     last_py: int
 
 
@@ -233,7 +232,7 @@ class MyWindow(Gtk.Window):
         self._entries.clear()
 
     def _place_card(
-        self, card: Card | None, x: int, y: int, pile: Pile
+            self, card: Card | None, x: int, y: int, pile: Pile
     ) -> None:
         """Setzt eine Karte (oder einen Leer-Platzhalter) für `pile` aufs Brett."""
         widget = CardWidget(card, face_up=card.face_up if card else True)
@@ -438,7 +437,7 @@ class MyWindow(Gtk.Window):
             self.new_game()
 
     def _entry_at(
-        self, px: float, py: float
+            self, px: float, py: float
     ) -> tuple[CardWidget, int, int, Pile] | None:
         """Oberstes Karten-Widget am Punkt (skalierte Board-Koordinaten)."""
         for widget, x, y, pile in reversed(self._entries):
@@ -514,7 +513,7 @@ class MyWindow(Gtk.Window):
         zum Grundriss weniger Platz vorhanden ist (min-Fit, das
         Seitenverhältnis bleibt erhalten).
         """
-        width = self.game_area.get_width()   # Inhalt ohne Margins
+        width = self.game_area.get_width()  # Inhalt ohne Margins
         height = self.game_area.get_height()
         if width <= 0 or height <= 0:
             return  # vor dem ersten echten Layout-Pass

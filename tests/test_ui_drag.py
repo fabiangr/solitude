@@ -94,8 +94,8 @@ class UIDragTestCase(unittest.TestCase):
         entry = self._top_entry(pile)
         px, py = self._center(entry)
         self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)   # erste Taste wieder los
-        self.win._on_drag_begin(None, px, py)   # zweiter Press → Doppelklick
+        self.win._on_drag_end(None, 0.0, 0.0)  # erste Taste wieder los
+        self.win._on_drag_begin(None, px, py)  # zweiter Press → Doppelklick
 
     def _rebuild(self) -> None:
         """Brett nach manuellen Modell-Änderungen neu aufbauen."""
