@@ -83,6 +83,8 @@ class UIDragTestCase(unittest.TestCase):
             pile.clear()
         self.win.refresh_ui()
         self._pump(100)
+        # UI-Tests prüfen synchron: kein Gleiten nach dem Loslassen
+        self.win._glide_ms = 0
 
     def tearDown(self):
         self.win.destroy()

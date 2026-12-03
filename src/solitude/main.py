@@ -8,6 +8,7 @@ in game.py. Das Fenster liest das Modell und rendert es per CardWidget
 
 import math
 import time
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
 import gi
@@ -41,6 +42,7 @@ CONTROL_MARGINS = 6  # Rand um Kopfzeile und Spielfeld
 STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
 DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
 DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
+DROP_GLIDE_MS = 500  # Dauer, in der Karten beim Loslassen zum Ziel gleiten
 
 MIN_WINDOW_WIDTH = 800  # Mindestfenstergröße (auch Default)
 MIN_WINDOW_HEIGHT = 600
@@ -64,13 +66,27 @@ def _set_margins(widget: Gtk.Widget, margin: int) -> None:
 class _DragState:
     """Zustand eines laufenden Karten-Drags."""
 
-    ghost: CardWidget  # schwebende Kopie, folgt dem Cursor
+    ghost: Gtk.Fixed  # schwebende Kopie(n), folgt dem Cursor
     pile: Pile
     cards: list[Card]
     base_x: int  # Basis-X im Brett-Grundriss
     base_y: int  # Basis-Y im Brett-Grundriss
     last_px: int  # zuletzt zugewiesene Position (skaliert)
     last_py: int
+
+
+@dataclass
+class _GlideAnim:
+    """Laufende Gleit-Animation: Schwebekarte wandert zum Ablageziel."""
+
+    ghost: Gtk.Widget  # schwebende Karte(n), gleiten zum Ziel
+    from_px: int  # Startposition (skaliert)
+    from_py: int
+    to_px: int  # Zielposition (skaliert)
+    to_py: int
+    start_us: int  # Frame-Zeit des ersten Ticks (0 = noch nicht gelaufen)
+    tick_id: int  # 0 = kein Tick-Callback registriert
+    on_done: Callable[[], None] | None  # Aktion nach dem Ankommen
 
 
 class MyApp(Adw.Application):
@@ -145,6 +161,8 @@ class MyWindow(Gtk.Window):
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
         self._entries: list[tuple[CardWidget, int, int, Pile]] = []
         self._drag: _DragState | None = None
+        self._glide: _GlideAnim | None = None  # laufendes Gleiten zum Ziel
+        self._glide_ms = DROP_GLIDE_MS  # Dauer des Gleitens (0 = sofort)
         self._stock_pressed = False  # Druck auf den Nachziehstapel
         self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
         self._win_dialog_open = False
@@ -213,13 +231,15 @@ class MyWindow(Gtk.Window):
 
     def refresh_ui(self) -> None:
         """Baut das Spielbrett anhand des Spielmodells neu auf."""
+        if self._glide is not None:
+            # laufendes Gleiten verwerfen: Schwebekarte fällt mit dem Rest weg
+            self._cancel_glide()
         if self._drag is not None:
             # laufenden Drag verwerfen: Schwebekarte entfernen
             self.board.remove(self._drag.ghost)
             self._drag = None
         self._clear_board()
-        self._layout_top_row(self.game)
-        self._layout_tableau(self.game)
+        self._layout_board(self.game)
         self._apply_scale(force=True)
 
     def _clear_board(self) -> None:
@@ -239,24 +259,40 @@ class MyWindow(Gtk.Window):
         self.board.put(widget, x, y)
         self._entries.append((widget, x, y, pile))
 
-    def _layout_top_row(self, game: Game) -> None:
-        """Obere Reihe: Stock links, Waste daneben, 4 Foundations rechts."""
-        self._place_card(game.stock.top(), 0, 0, game.stock)
-        self._place_card(game.waste.top(), COLUMN_PITCH, 0, game.waste)
-        for index, foundation in enumerate(game.foundations):
-            self._place_card(foundation.top(), (3 + index) * COLUMN_PITCH, 0, foundation)
+    @staticmethod
+    def _iter_layout(game: Game) -> Iterator[tuple[Card | None, int, int, Pile]]:
+        """Erzeugt (Karte|None, x, y, Stapel) für das Brett im Grundriss.
 
-    def _layout_tableau(self, game: Game) -> None:
-        """7 Spielsäulen: Karten überlappen vertikal, oberste liegt auf."""
+        Reihenfolge wie beim Zeichnen: obere Reihe (Stock, Waste, 4
+        Foundations), darunter die 7 Spielsäulen mit überlappenden
+        Karten. Grundlage für den Brett-Aufbau und die Zielposition
+        des Gleitens.
+        """
+        yield game.stock.top(), 0, 0, game.stock
+        yield game.waste.top(), COLUMN_PITCH, 0, game.waste
+        for index, foundation in enumerate(game.foundations):
+            yield foundation.top(), (3 + index) * COLUMN_PITCH, 0, foundation
         for index, pile in enumerate(game.tableau):
             x = index * COLUMN_PITCH
             y = TABLEAU_TOP
             if pile.is_empty():
-                self._place_card(None, x, y, pile)
+                yield None, x, y, pile
                 continue
             for card in pile:
-                self._place_card(card, x, y, pile)
+                yield card, x, y, pile
                 y += FACE_UP_OFFSET if card.face_up else FACE_DOWN_OFFSET
+
+    def _layout_board(self, game: Game) -> None:
+        """Belegt das Brett anhand des Spielmodells neu."""
+        for card, x, y, pile in self._iter_layout(game):
+            self._place_card(card, x, y, pile)
+
+    def _card_layout_position(self, card: Card) -> tuple[int, int] | None:
+        """Grundriss-Position einer Karte im aktuellen Spielmodell."""
+        for entry_card, x, y, _pile in self._iter_layout(self.game):
+            if entry_card is card:
+                return (x, y)
+        return None
 
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler
@@ -275,6 +311,11 @@ class MyWindow(Gtk.Window):
 
     def _on_drag_begin(self, _gesture, start_x: float, start_y: float) -> None:
         """Drag-Start: Doppelklick auswerten, Ziehfähigkeit prüfen, Stock merken."""
+        if self._glide is not None:
+            # Noch laufendes Gleiten sofort abschließen: Das Brett muss
+            # konsistent zum Modell sein, bevor neue Eingaben ausgewertet
+            # werden
+            self._end_glide()
         is_double = self._is_double_click(start_x, start_y)
         self._last_press = (time.monotonic(), start_x, start_y)
         # Doppelklick: oberste Karte direkt auf die passende Foundation
@@ -351,6 +392,22 @@ class MyWindow(Gtk.Window):
             self.game.reveal_tableau_top(drag.pile)
         else:
             self.game.restore_cards(drag.pile, drag.cards)
+        self._drag = None
+        # Das Brett zeigt den neuen Zustand erst, wenn die Schwebekarten
+        # an ihrer neuen Position angekommen sind — sie gleiten dorthin
+        position = self._card_layout_position(drag.cards[0])
+        if position is None:
+            self._finish_drop()
+            return
+        self._start_glide(
+            drag.ghost,
+            drag.last_px, drag.last_py,
+            round(position[0] * self._scale), round(position[1] * self._scale),
+            on_done=self._finish_drop,
+        )
+
+    def _finish_drop(self) -> None:
+        """Nach dem Gleiten: Brett an den Spielzustand anpassen, Gewinn prüfen."""
         self.refresh_ui()
         self._check_win()
 
@@ -361,6 +418,78 @@ class MyWindow(Gtk.Window):
             self.refresh_ui()
 
     # ------------------------------------------------------------------
+    # Gleiten: Schwebekarten wandern sanft an ihre neue Position
+    # ------------------------------------------------------------------
+
+    def _start_glide(
+            self,
+            ghost: Gtk.Widget,
+            from_px: int,
+            from_py: int,
+            to_px: int,
+            to_py: int,
+            on_done: Callable[[], None] | None = None,
+    ) -> None:
+        """Lässt eine Schwebekarte von (from_px, from_py) zum Ziel gleiten.
+
+        Mit `self._glide_ms == 0` oder zusammenfallenden Positionen endet
+        das Gleiten sofort (ohne Frame-Callback) — Tests nutzen das für
+        ein deterministisches, synchrones Verhalten.
+        """
+        anim = _GlideAnim(
+            ghost=ghost,
+            from_px=from_px, from_py=from_py,
+            to_px=to_px, to_py=to_py,
+            start_us=0, tick_id=0,
+            on_done=on_done,
+        )
+        self._glide = anim
+        if (from_px, from_py) == (to_px, to_py) or self._glide_ms <= 0:
+            self._end_glide()
+            return
+        anim.tick_id = self.board.add_tick_callback(self._on_glide_tick)
+
+    def _on_glide_tick(self, _board, frame_clock) -> bool:
+        """Frame-Callback: bewegt die Schwebekarte mit Ease-out aufs Ziel."""
+        anim = self._glide
+        if anim is None:
+            return False
+        now = frame_clock.get_frame_time()
+        if anim.start_us == 0:
+            anim.start_us = now  # erste Frame-Zeit ist der Startpunkt
+        progress = (now - anim.start_us) / max(self._glide_ms * 1000, 1)
+        if progress >= 1.0:
+            self._end_glide()
+            return False
+        eased = 1.0 - (1.0 - progress) ** 3  # ease-out: sanftes Ankommen
+        px = anim.from_px + (anim.to_px - anim.from_px) * eased
+        py = anim.from_py + (anim.to_py - anim.from_py) * eased
+        self.board.move(anim.ghost, round(px), round(py))
+        return True
+
+    def _end_glide(self) -> None:
+        """Gleiten abschließen: Schwebekarte weg, Abschluss-Aktion ausführen."""
+        anim = self._glide
+        if anim is None:
+            return
+        self._glide = None
+        if anim.tick_id:
+            self.board.remove_tick_callback(anim.tick_id)
+        if anim.ghost.get_parent() is not None:
+            self.board.remove(anim.ghost)
+        if anim.on_done is not None:
+            anim.on_done()
+
+    def _cancel_glide(self) -> None:
+        """Gleiten ohne Abschluss-Aktion abbrechen (z. B. bei Neuaufbau)."""
+        anim = self._glide
+        if anim is None:
+            return
+        self._glide = None
+        if anim.tick_id:
+            self.board.remove_tick_callback(anim.tick_id)
+
+    # ------------------------------------------------------------------
     # Doppelklick: oberste Karte direkt auf die passende Foundation
     # ------------------------------------------------------------------
 
@@ -369,14 +498,15 @@ class MyWindow(Gtk.Window):
 
         Nur offene oberste Karten von Tableau oder Waste kommen infrage;
         gewählt wird die erste Foundation, die die Karte laut Regeln
-        aufnimmt. Passt die Karte nirgendwohin (oder ist nicht einzeln
-        entnehmbar), geschieht nichts und der Press fällt ins normale
-        Drag-Verhalten zurück.
+        aufnimmt — sie gleitet dort als Schwebekarte hin. Passt die
+        Karte nirgendwohin (oder ist nicht einzeln entnehmbar),
+        geschieht nichts und der Press fällt ins normale Drag-Verhalten
+        zurück.
         """
         hit = self._entry_at(x, y)
         if hit is None:
             return False
-        _widget, _x, _y, pile = hit
+        _widget, wx, wy, pile = hit
         card = _widget.card
         if (card is None or not card.face_up
                 or not isinstance(pile, (Waste, TableauPile))):
@@ -395,7 +525,22 @@ class MyWindow(Gtk.Window):
         # Aufdeckung der Quellsäule wie bei jedem erfolgreichen Ablegen
         self.game.reveal_tableau_top(pile)
         self.refresh_ui()
-        self._check_win()
+        # Karte gleitet als Schwebekarte von ihrer alten Position zur
+        # Foundation; der Gewinn-Dialog wartet auf die Ankunft
+        old_px = round(wx * self._scale)
+        old_py = round(wy * self._scale)
+        position = self._card_layout_position(cards[0])
+        if position is None:
+            self._check_win()
+            return True
+        ghost = CardWidget(cards[0], face_up=True)
+        ghost.set_scale(self._scale)
+        self.board.put(ghost, old_px, old_py)
+        self._start_glide(
+            ghost, old_px, old_py,
+            round(position[0] * self._scale), round(position[1] * self._scale),
+            on_done=self._check_win,
+        )
         return True
 
     def _is_double_click(self, x: float, y: float) -> bool:
