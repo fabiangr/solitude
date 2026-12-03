@@ -126,9 +126,9 @@ class MyApp(Adw.Application):
     # ------------------------------------------------------------------
 
     def on_new_game_activate(self, _action, _parameter) -> None:
-        """App-Action 'new-game': delegiert an das aktive Fenster."""
+        """App-Action 'new-game': Rückfrage zeigen, dann neue Partie."""
         if self.props.active_window:
-            self.props.active_window.new_game()
+            self.props.active_window.confirm_new_game()
 
     def on_about_activate(self, _action, _parameter) -> None:
         """Zeigt den About-Dialog."""
@@ -167,6 +167,7 @@ class MyWindow(Gtk.Window):
         self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
         self._win_dialog_open = False
         self._win_dialog = None
+        self._confirm_dialog = None  # Rückfrage vor „Neu“
         self._layout_connected = False
         self.setup_ui()
         self.refresh_ui()
@@ -297,6 +298,26 @@ class MyWindow(Gtk.Window):
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler
     # ------------------------------------------------------------------
+
+    def confirm_new_game(self) -> None:
+        """Rückfrage, bevor ein laufendes Spiel verworfen wird."""
+        dialog = Adw.AlertDialog(
+            heading="Soll ein neues Spiel begonnen werden?",
+            body="Das laufende Spiel geht dabei verloren.",
+        )
+        dialog.add_response("ja", "Ja")
+        dialog.add_response("nein", "Nein")
+        dialog.set_response_appearance("ja", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_close_response("nein")  # Esc zählt als „Nein“
+        dialog.connect("response", self._on_confirm_new_game_response)
+        self._confirm_dialog = dialog
+        dialog.present(self)
+
+    def _on_confirm_new_game_response(self, _dialog, response: str) -> None:
+        """Rückfrage-Dialog: „Ja“ startet die neue Partie, sonst nichts."""
+        self._confirm_dialog = None
+        if response == "ja":
+            self.new_game()
 
     def new_game(self) -> None:
         """Startet ein neues Spiel und aktualisiert die Anzeige."""
