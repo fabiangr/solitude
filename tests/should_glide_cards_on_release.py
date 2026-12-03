@@ -4,15 +4,9 @@ Das Brett wird erst neu aufgebaut, wenn die Schwebekarten an ihrem
 Ablageziel (oder zurück an der Quelle) angekommen sind; ein Press oder
 ein Brett-Neuaufbau schließt das Gleiten sofort ab.
 """
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from ui_support import (  # noqa: E402
+from ui_support import (
     COLUMN_PITCH,
     TABLEAU_TOP,
     UIDragTestCase,

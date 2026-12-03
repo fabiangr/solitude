@@ -1,13 +1,7 @@
 """UI: Der letzte Foundation-Ableger zeigt den Gewinn-Dialog."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from ui_support import UIDragTestCase  # noqa: E402
+from ui_support import UIDragTestCase
 
 
 class TestWinViaFoundationDropShowsDialog(UIDragTestCase):

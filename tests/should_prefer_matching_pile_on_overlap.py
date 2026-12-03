@@ -1,13 +1,7 @@
 """UI: Bei mehreren überlappten Stapeln gewinnt der regelkonforme."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from ui_support import COLUMN_PITCH, TABLEAU_TOP, UIDragTestCase, card  # noqa: E402
+from ui_support import COLUMN_PITCH, TABLEAU_TOP, UIDragTestCase, card
 
 
 class TestOverlapPrefersMatchingPile(UIDragTestCase):

@@ -1,13 +1,7 @@
 """UI: Ein zulässiger Drag legt die Karte regelkonform auf der Zielsäule ab."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from ui_support import UIDragTestCase, card  # noqa: E402
+from ui_support import UIDragTestCase, card
 
 
 class TestValidMoveToTableau(UIDragTestCase):

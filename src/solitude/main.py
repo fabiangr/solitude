@@ -104,7 +104,6 @@ class MyApp(Adw.Application):
         """Legt App-Actions und Tastenkürzel an (GNOME-Pattern: Actions + Accels)."""
         actions = {
             "about": self.on_about_activate,
-            "preferences": self.on_preferences_activate,
             "new-game": self.on_new_game_activate,
         }
         for name, handler in actions.items():
@@ -139,14 +138,6 @@ class MyApp(Adw.Application):
         about_dialog.set_website("https://example.com")
         about_dialog.set_website_label("Website")
         about_dialog.present(self.props.active_window)
-
-    def on_preferences_activate(self, _action, _parameter) -> None:
-        """Zeigt den Einstellungen-Dialog (GSettings ab Iteration 7)."""
-        prefs_window = Adw.PreferencesWindow()
-        prefs_window.set_application(self)
-        prefs_window.set_title("Einstellungen")
-        prefs_window.present()
-
 
 class MyWindow(Gtk.Window):
     """Hauptfenster: hält das Spielmodell und rendert es als Karten."""
@@ -292,7 +283,7 @@ class MyWindow(Gtk.Window):
         """Grundriss-Position einer Karte im aktuellen Spielmodell."""
         for entry_card, x, y, _pile in self._iter_layout(self.game):
             if entry_card is card:
-                return (x, y)
+                return x, y
         return None
 
     # ------------------------------------------------------------------
@@ -360,9 +351,16 @@ class MyWindow(Gtk.Window):
         cards = self.game.take_sequence(pile, card)
         if not cards:
             return
-        # Karten sofort aus dem Modell nehmen: refresh_ui() zeigt an der
-        # Quelle dann die neue oberste Karte (bzw. den leeren Platz) und
-        # deckt verdeckte Tableau-Karten auf — nicht erst beim Ablegen.
+
+        self._begin_drag(pile, cards, x, y)
+
+    def _begin_drag(self, pile: Pile, cards: list[Card], x: int, y: int) -> None:
+        """Startet einen Drag: Karten aus dem Modell nehmen und schweben lassen.
+
+        Karten sofort aus dem Modell nehmen: refresh_ui() zeigt an der
+        Quelle dann die neue oberste Karte (bzw. den leeren Platz) und
+        deckt verdeckte Tableau-Karten auf — nicht erst beim Ablegen.
+        """
         self.game.remove_cards(pile, cards)
         self.refresh_ui()
         # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
@@ -384,13 +382,21 @@ class MyWindow(Gtk.Window):
         if self._drag is None:
             return
         drag = self._drag
-        px = round(drag.base_x * self._scale + offset_x)
-        py = round(drag.base_y * self._scale + offset_y)
+        px, py = self._drag_point(drag, offset_x, offset_y)
         if (px, py) == (drag.last_px, drag.last_py):
             return
         self.board.move(drag.ghost, px, py)
         drag.last_px = px
         drag.last_py = py
+
+    def _drag_point(
+            self, drag: _DragState, offset_x: float, offset_y: float
+    ) -> tuple[int, int]:
+        """Schwebekarten-Position (skaliert) zum gegebenen Drag-Offset."""
+        return (
+            round(drag.base_x * self._scale + offset_x),
+            round(drag.base_y * self._scale + offset_y),
+        )
 
     def _on_drag_end(self, _gesture, offset_x: float, offset_y: float) -> None:
         """Drag-Ende: regelkonform ablegen oder Karten zurücklegen."""
@@ -404,8 +410,7 @@ class MyWindow(Gtk.Window):
             return
         # Maßgeblich ist die Endposition der Schwebekarte — die Karten
         # "hängen" optisch an dieser Position, nicht am Cursor
-        drag.last_px = round(drag.base_x * self._scale + offset_x)
-        drag.last_py = round(drag.base_y * self._scale + offset_y)
+        drag.last_px, drag.last_py = self._drag_point(drag, offset_x, offset_y)
         target = self._drop_target_pile(drag)
         if target is not None and self.game.drop_cards(target, drag.cards):
             # Aufdeckung der Quellsäule erst jetzt: die Karten wurden
@@ -490,12 +495,9 @@ class MyWindow(Gtk.Window):
 
     def _end_glide(self) -> None:
         """Gleiten abschließen: Schwebekarte weg, Abschluss-Aktion ausführen."""
-        anim = self._glide
+        anim = self._stop_glide()
         if anim is None:
             return
-        self._glide = None
-        if anim.tick_id:
-            self.board.remove_tick_callback(anim.tick_id)
         if anim.ghost.get_parent() is not None:
             self.board.remove(anim.ghost)
         if anim.on_done is not None:
@@ -503,12 +505,14 @@ class MyWindow(Gtk.Window):
 
     def _cancel_glide(self) -> None:
         """Gleiten ohne Abschluss-Aktion abbrechen (z. B. bei Neuaufbau)."""
-        anim = self._glide
-        if anim is None:
-            return
-        self._glide = None
-        if anim.tick_id:
+        self._stop_glide()
+
+    def _stop_glide(self) -> _GlideAnim | None:
+        """Stoppt das laufende Gleiten und gibt es zurück (None: keines läuft)."""
+        anim, self._glide = self._glide, None
+        if anim is not None and anim.tick_id:
             self.board.remove_tick_callback(anim.tick_id)
+        return anim
 
     # ------------------------------------------------------------------
     # Doppelklick: oberste Karte direkt auf die passende Foundation
@@ -611,7 +615,7 @@ class MyWindow(Gtk.Window):
             wy = round(y * self._scale)
             if (wx <= px < wx + round(CARD_WIDTH * self._scale)
                     and wy <= py < wy + round(CARD_HEIGHT * self._scale)):
-                return (widget, x, y, pile)
+                return widget, x, y, pile
         return None
 
     def _drop_target_pile(self, drag: _DragState) -> Pile | None:

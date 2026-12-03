@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Spielmodell für solitude (Iteration 5, 2026-11-30).
+"""Spielmodell für solitude: Karten, Stapel und Klondike-Regeln.
 
 Reines Datenmodell ohne GTK-Bezug: Karten und Stapeltypen (Stock,
-Waste, Foundation, TableauPile) plus die klassische Klondike-
-Ausgangsaufteilung. Das UI in main.py liest ausschließlich diesen
-Zustand; Zugregeln und -validierung folgen in Iteration 6.
+Waste, Foundation, TableauPile), die klassische Klondike-Ausgangs-
+aufteilung und die Zugregeln (Ziehen, Ablegen, Aufdecken, Recycling).
+Das UI in main.py liest ausschließlich diesen Zustand.
 """
 
 import random
@@ -50,14 +50,10 @@ class Deck:
     """Standard-Spiel mit 52 Karten; kann gemischt und ausgeteilt werden."""
 
     def __init__(self):
-        self._cards: list[Card] = []
-        self._build()
+        self._cards = [Card(suit, rank) for suit in SUITS for rank in RANKS]
 
     def __len__(self) -> int:
         return len(self._cards)
-
-    def _build(self) -> None:
-        self._cards = [Card(suit, rank) for suit in SUITS for rank in RANKS]
 
     def shuffle(self) -> None:
         random.shuffle(self._cards)
@@ -141,7 +137,7 @@ class Waste(Pile):
 
 
 class Foundation(Pile):
-    """Zielstapel: Aufbau Ass → König (Regeln ab Iteration 6)."""
+    """Zielstapel: Aufbau Ass → König."""
 
 
 class TableauPile(Pile):
@@ -218,10 +214,10 @@ class Game:
             card.flip(True)
             self.waste.add(card)
         elif not self.waste.is_empty():
-            recycled = list(self.waste)
-            for card in recycled:
+            cards = list(self.waste)
+            for card in cards:
                 card.flip(False)
-            self.stock.extend(list(reversed(recycled)))
+            self.stock.extend(reversed(cards))
             self.waste.clear()
 
     def take_sequence(self, pile: Pile, card: Card | None) -> list[Card]:
@@ -291,8 +287,6 @@ class Game:
         entnommenen Karten erfolgreich woanders abgelegt wurden.
         Fehlschlag, wenn `cards` nicht exakt am Stapelende liegt.
         """
-        if not cards or cards[-1] is not pile.top():
-            return False
         if list(pile)[-len(cards):] != list(cards):
             return False
         pile.take_last(len(cards))

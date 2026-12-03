@@ -1,13 +1,7 @@
 """take_sequence auf leerem Stapel liefert eine leere Liste."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from helpers import fresh_game  # noqa: E402
+from helpers import fresh_game
 
 
 class TestEmptyPileYieldsEmpty(unittest.TestCase):

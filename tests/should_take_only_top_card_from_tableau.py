@@ -1,13 +1,7 @@
 """Nur die oberste Karte eines Tableau-Stapels kann aufgenommen werden."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from helpers import card, fresh_game  # noqa: E402
+from helpers import card, fresh_game
 
 
 class TestTableauTopCardOnly(unittest.TestCase):

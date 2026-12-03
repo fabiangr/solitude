@@ -1,13 +1,7 @@
 """UI: Der Neu-Button fragt nach, bevor ein neues Spiel beginnt."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from ui_support import UIDragTestCase  # noqa: E402
+from ui_support import UIDragTestCase
 
 
 def _cards_in_play(win) -> int:

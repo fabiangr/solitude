@@ -1,13 +1,7 @@
 """Die erste Karte der abgelegten Folge muss auf das Ziel passen."""
-import sys
 import unittest
-from pathlib import Path
 
-_TESTS = str(Path(__file__).resolve().parent)
-if _TESTS not in sys.path:
-    sys.path.insert(0, _TESTS)
-
-from helpers import card, fresh_game  # noqa: E402
+from helpers import card, fresh_game
 
 
 class TestTableauRejectsWrongFirstOfSequence(unittest.TestCase):

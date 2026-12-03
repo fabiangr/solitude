@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cairo-gezeichnetes Karten-Widget für solitude (Iteration 2, 2026-11-30).
+"""Cairo-gezeichnetes Karten-Widget für solitude.
 
 Zeichnet einzelne Spielkarten in Poker-Proportionen: weiße Fläche mit
 abgerundeten Ecken, Rang-Indizes oben links und um 180° gedreht unten
@@ -116,9 +116,9 @@ class CardWidget(Gtk.DrawingArea):
         else:
             self._paint_card(cr)
             if self.face_up:
-                self._draw_front(cr, self.card, CARD_WIDTH, CARD_HEIGHT)
+                self._draw_front(cr, self.card)
             else:
-                self._draw_back(cr, CARD_WIDTH, CARD_HEIGHT)
+                self._draw_back(cr)
 
         cr.restore()
 
@@ -143,7 +143,7 @@ class CardWidget(Gtk.DrawingArea):
         cr.set_dash(SLOT_DASH)
         cr.stroke()
 
-    def _draw_front(self, cr, card: Card, width: int, height: int) -> None:
+    def _draw_front(self, cr, card: Card) -> None:
         """Vorderseite: Eck-Indizes und großes Suit-Symbol.
 
         Die Rang-Zahlen sitzen oben links und unten rechts (um 180°
@@ -169,21 +169,21 @@ class CardWidget(Gtk.DrawingArea):
             cr,
             card.suit,
             INDEX_SUIT_SIZE,
-            cx=width - INDEX_X - INDEX_SUIT_SIZE,
+            cx=CARD_WIDTH - INDEX_X - INDEX_SUIT_SIZE,
             cy=INDEX_Y - INDEX_CAP_HEIGHT / 2,
         )
         cr.restore()
 
         # Zahl unten rechts, um 180° gedreht
         cr.save()
-        cr.translate(width - INDEX_X, height - INDEX_Y)
+        cr.translate(CARD_WIDTH - INDEX_X, CARD_HEIGHT - INDEX_Y)
         cr.rotate(math.pi)
         cr.show_text(card.rank)
         cr.restore()
 
         # Suit-Symbol unten links in der freien Ecke, um 180° gedreht
         cr.save()
-        cr.translate(INDEX_X, height - INDEX_Y)
+        cr.translate(INDEX_X, CARD_HEIGHT - INDEX_Y)
         cr.rotate(math.pi)
         self._draw_suit_symbol(
             cr,
@@ -196,14 +196,14 @@ class CardWidget(Gtk.DrawingArea):
 
         # Großes Suit-Symbol in der Bildmitte
         self._draw_suit_symbol(
-            cr, card.suit, CENTER_SUIT_SIZE, width / 2, height / 2
+            cr, card.suit, CENTER_SUIT_SIZE, CARD_WIDTH / 2, CARD_HEIGHT / 2
         )
 
-    def _draw_back(self, cr, width: int, height: int) -> None:
+    def _draw_back(self, cr) -> None:
         """Kartenrücken: dunkelrotes Innenfeld mit hellem Karo-Muster."""
         self._rounded_rect(
             cr, BACK_INSET, BACK_INSET,
-            width - 2 * BACK_INSET, height - 2 * BACK_INSET,
+            CARD_WIDTH - 2 * BACK_INSET, CARD_HEIGHT - 2 * BACK_INSET,
             CORNER_RADIUS - 2,
         )
         cr.set_source_rgb(*BACK_FIELD)
@@ -211,11 +211,11 @@ class CardWidget(Gtk.DrawingArea):
         cr.clip()
         cr.set_source_rgba(1, 1, 1, 0.22)
         cr.set_line_width(1)
-        for i in range(-height, width + height, BACK_PATTERN_STEP):
+        for i in range(-CARD_HEIGHT, CARD_WIDTH + CARD_HEIGHT, BACK_PATTERN_STEP):
             cr.move_to(i, 0)
-            cr.line_to(i + height, height)
-            cr.move_to(i, height)
-            cr.line_to(i + height, 0)
+            cr.line_to(i + CARD_HEIGHT, CARD_HEIGHT)
+            cr.move_to(i, CARD_HEIGHT)
+            cr.line_to(i + CARD_HEIGHT, 0)
         cr.stroke()
 
     # ------------------------------------------------------------------
