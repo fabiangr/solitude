@@ -38,7 +38,6 @@ FACE_UP_OFFSET = 24              # vertikaler Versatz offener Karten
 BOARD_MARGINS = 12               # Rand um das gesamte Layout
 CONTROL_MARGINS = 6              # Rand um Kopfzeile und Spielfeld
 
-DROP_SNAP_FRACTION = 0.75        # Snap-Radius für Ablage (Anteil der Kartenbreite)
 STOCK_CLICK_THRESHOLD = 8        # max. Bewegung, die noch als Stock-Klick zählt
 
 MIN_WINDOW_WIDTH = 800           # Mindestfenstergröße (auch Default)
@@ -68,8 +67,6 @@ class _DragState:
     cards: list[Card]
     base_x: int      # Basis-X im Brett-Grundriss
     base_y: int      # Basis-Y im Brett-Grundriss
-    start_x: float   # Cursor-Position beim Greifen (skaliert)
-    start_y: float
     last_px: int     # zuletzt zugewiesene Position (skaliert)
     last_py: int
 
@@ -308,7 +305,7 @@ class MyWindow(Gtk.Window):
         self.board.put(ghost, px, py)
         self._drag = _DragState(
             ghost=ghost, pile=pile, cards=cards, base_x=x, base_y=y,
-            start_x=start_x, start_y=start_y, last_px=px, last_py=py,
+            last_px=px, last_py=py,
         )
 
     def _on_drag_update(self, _gesture, offset_x: float, offset_y: float) -> None:
@@ -334,12 +331,12 @@ class MyWindow(Gtk.Window):
                     self.game.draw_from_stock()
                     self.refresh_ui()
             return
-        # Ziel: Cursor-Position am Ende (die Karten hängen am Cursor)
-        cursor_x = drag.start_x + offset_x
-        cursor_y = drag.start_y + offset_y
-        target = self._drop_target_pile(cursor_x, cursor_y, exclude=drag.pile)
-        if target is not None and self.game.can_drop(target, drag.cards):
-            self.game.drop_cards(target, drag.cards)
+        # Maßgeblich ist die Endposition der Schwebekarte — die Karten
+        # "hängen" optisch an dieser Position, nicht am Cursor
+        drag.last_px = round(drag.base_x * self._scale + offset_x)
+        drag.last_py = round(drag.base_y * self._scale + offset_y)
+        target = self._drop_target_pile(drag)
+        if target is not None and self.game.drop_cards(target, drag.cards):
             # Aufdeckung der Quellsäule erst jetzt: die Karten wurden
             # erfolgreich woanders abgelegt
             self.game.reveal_tableau_top(drag.pile)
@@ -386,27 +383,45 @@ class MyWindow(Gtk.Window):
                 return (widget, x, y, pile)
         return None
 
-    def _drop_target_pile(self, px: float, py: float, exclude: Pile) -> Pile | None:
-        """Stapel am Abgabepunkt: direkt getroffen oder nächstgelegener.
+    def _drop_target_pile(self, drag: _DragState) -> Pile | None:
+        """Stapel, den die schwebenden Karten am meisten überdecken.
 
-        Liegt der Punkt auf keiner Karte, wird der Stapel mit dem
-        nächstgelegenen Slot-Mittelpunkt innerhalb des Snap-Radius
-        gewählt. `exclude` (der Quellstapel) wird nie zurückgegeben.
+        Maßgeblich ist die optische Überlappung: Das Rechteck der
+        schwebenden Kartenfolge wird mit dem sichtbar obersten Blatt
+        jedes Stapels verglichen. Gewählt wird unter den regelkonformen
+        Zielen (`Game.can_drop`) der Stapel mit der größten Überlap-
+        pungsfläche — Karten landen so „magnetisch" auf dem Stapel, den
+        sie überdecken, unabhängig von der genauen Cursor-Position.
+        Der Quellstapel wird nie gewählt.
         """
-        hit = self._entry_at(px, py)
-        if hit is not None:
-            return hit[3] if hit[3] is not exclude else None
-        best_pile: Pile | None = None
-        best_distance = DROP_SNAP_FRACTION * CARD_WIDTH * self._scale
+        card_w = round(CARD_WIDTH * self._scale)
+        card_h = round(CARD_HEIGHT * self._scale)
+        gx, gy = drag.last_px, drag.last_py
+        gw, gh = card_w, card_h
+        if len(drag.cards) > 1:
+            # Folgekarten ragen unterhalb des obersten Blatts heraus
+            gh += round((len(drag.cards) - 1) * FACE_UP_OFFSET * self._scale)
+
+        # Sichtbar oberstes Blatt je Stapel: Die Einträge liegen in
+        # Zeichnreihenfolge, also gewinnt der letzte Eintrag eines
+        # Stapels. Der Quellstapel scheidet aus.
+        top_positions: dict[Pile, tuple[int, int]] = {}
         for _widget, x, y, pile in self._entries:
-            if pile is exclude:
+            if pile is not drag.pile:
+                top_positions[pile] = (round(x * self._scale), round(y * self._scale))
+
+        best_pile: Pile | None = None
+        best_area = 0.0
+        for pile, (wx, wy) in top_positions.items():
+            if not self.game.can_drop(pile, drag.cards):
+                continue  # Stock/Waste und regelwidrige Ziele nie wählen
+            overlap_w = min(gx + gw, wx + card_w) - max(gx, wx)
+            overlap_h = min(gy + gh, wy + card_h) - max(gy, wy)
+            if overlap_w <= 0 or overlap_h <= 0:
                 continue
-            distance = math.hypot(
-                px - (x + CARD_WIDTH / 2) * self._scale,
-                py - (y + CARD_HEIGHT / 2) * self._scale,
-            )
-            if distance <= best_distance:
-                best_distance = distance
+            area = overlap_w * overlap_h
+            if area > best_area:
+                best_area = area
                 best_pile = pile
         return best_pile
 

@@ -19,7 +19,7 @@ from gi.repository import Gtk, GLib  # noqa: E402
 
 from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
 from solitude.game import Card, Game  # noqa: E402
-from solitude.main import MyWindow  # noqa: E402
+from solitude.main import MyWindow, COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
 
 try:
     GTK_DISPLAY = bool(Gtk.init_check())
@@ -214,6 +214,118 @@ class UIDragTestCase(unittest.TestCase):
 
         self.assertIsNone(self.win._drag)
         self.assertEqual(len(tableau), 2)
+
+    # -- Ablage per optischer Überlappung -----------------------------------
+
+    def test_drop_on_overlap_without_cursor_on_target(self):
+        """Karte landet, sobald sie den Zielstapel überlappt.
+
+        Der Cursor bleibt dabei außerhalb aller Stapel — entscheidend
+        ist die Überlappung der Schwebekarte, nicht die Cursor-Position.
+        """
+        game = self.win.game
+        game.tableau[0].add(card("♠", "A"))
+        self._rebuild()
+
+        entry = self._top_entry(game.tableau[0])
+        px, py = self._center(entry)
+        # Schwebekarte ragt unten in den Foundation-Slot (3. Spalte);
+        # der Cursor (Kartenmitte) bleibt zwischen den Stapelreihen
+        dx = 3 * COLUMN_PITCH * self.win._scale
+        dy = (60 - TABLEAU_TOP) * self.win._scale
+        self.assertIsNone(
+            self.win._entry_at(px + dx, py + dy),
+            "Vorbedingung: Cursor liegt auf keinem Stapel",
+        )
+
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+        self.assertIs(game.foundations[0].top().rank, "A")
+        self.assertTrue(game.tableau[0].is_empty())
+
+    def test_overlap_prefers_matching_pile(self):
+        """Überlappt die Karte mehrere Stapel, gewinnt der regelkonforme.
+
+        Der Cursor liegt dabei auf dem (ungültigen) leeren Tableau-Slot,
+        der die größere Überlappung hat — abgelegt wird trotzdem auf der
+        Foundation, die die Karte ebenfalls überlappt.
+        """
+        game = self.win.game
+        game.tableau[0].add(card("♠", "A"))
+        self._rebuild()
+
+        entry = self._top_entry(game.tableau[0])
+        px, py = self._center(entry)
+        dx = 3 * COLUMN_PITCH * self.win._scale
+        dy = (80 - TABLEAU_TOP) * self.win._scale
+        hit = self.win._entry_at(px + dx, py + dy)
+        assert hit is not None
+        self.assertIs(
+            hit[3], game.tableau[3],
+            "Vorbedingung: Cursor liegt auf dem unpassenden Slot",
+        )
+
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+        self.assertIs(game.foundations[0].top().rank, "A")
+        self.assertTrue(game.tableau[3].is_empty())
+
+    def test_overlap_with_non_target_pile_restores(self):
+        """Auf Stock/Waste wird auch bei Überlappung nicht abgelegt."""
+        game = self.win.game
+        game.waste.add(card("♦", "5"))
+        game.tableau[0].add(card("♠", "8"))
+        self._rebuild()
+
+        entry = self._top_entry(game.tableau[0])
+        px, py = self._center(entry)
+        # ♠8 in den Waste schieben (dorthin wird nie abgelegt)
+        dx = COLUMN_PITCH * self.win._scale
+        dy = (40 - TABLEAU_TOP) * self.win._scale
+
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+        self.assertIsNone(self.win._drag)
+        self.assertIs(game.tableau[0].top().rank, "8")
+        self.assertIs(game.waste.top().rank, "5")
+
+    def test_sequence_counts_when_lower_cards_overlap(self):
+        """Bei Folgen zählt die ganze Schwebekarte, nicht nur das oberste Blatt."""
+        game = self.win.game
+        tableau = game.tableau
+        tableau[0].extend([card("♠", "8"), card("♥", "7")])
+        tableau[2].add(card("♥", "9"))
+        self._rebuild()
+
+        # ♠8 an der freiliegenden Oberkante greifen (nicht das
+        # verdeckende oberste Blatt ♥7)
+        entry = [e for e in self.win._entries if e[3] is tableau[0]][0]
+        px = (entry[1] + CARD_WIDTH / 2) * self.win._scale
+        py = (entry[2] + 6) * self.win._scale
+        # Folge so weit anheben, dass nur die unterste Karte (♥7) das
+        # oberste Blatt des Ziels überlappt; Cursor über leerem Bereich
+        dx = 2 * COLUMN_PITCH * self.win._scale
+        dy = -TABLEAU_TOP * self.win._scale
+        self.assertIsNone(
+            self.win._entry_at(px + dx, py + dy),
+            "Vorbedingung: Cursor liegt auf keinem Stapel",
+        )
+
+        self.win._on_drag_begin(None, px, py)
+        assert self.win._drag is not None
+        self.assertEqual(len(self.win._drag.cards), 2)
+        self.win._on_drag_update(None, dx, dy)
+        self.win._on_drag_end(None, dx, dy)
+
+        self.assertEqual(len(tableau[2]), 3)
+        self.assertIs(tableau[2].top().rank, "7")
+        self.assertTrue(tableau[0].is_empty())
 
     # -- Aufdeckung der Quellsäule -----------------------------------------
 
