@@ -57,11 +57,13 @@ install_data(
 )
 
 # Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige).
-# Jeder Testfall liegt in einer eigenen Datei tests/should_<beschreibung>.py.
+# Jeder Testfall liegt in einer eigenen Datei tests/should_<beschreibung>.py
+# und wird vom parallelen Runner auf Worker-Prozesse verteilt. Neue should_*-
+# Dateien werden zur Laufzeit erkannt — kein Reconfigure nötig.
 test(
   'spielmechanik',
   py,
-  args: ['-m', 'unittest', 'discover', '-s', 'tests', '-p', 'should_*.py'],
+  args: [meson.project_source_root() / 'tests' / 'run_parallel.py'],
   workdir: meson.project_source_root(),
   env: ['PYTHONPATH=' + meson.project_source_root() / 'src'],
   timeout: 120,

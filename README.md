@@ -51,6 +51,7 @@ solitude/
 ├── tests/
 │   ├── helpers.py             # Gemeinsame Helfer für die Spielmechanik-Tests
 │   ├── ui_support.py          # Gemeinsame UI-Testbasis (skip ohne Anzeige)
+│   ├── run_parallel.py        # Paralleler Test-Runner (Worker-Prozesse)
 │   └── should_*.py            # je ein Testfall pro Datei (should_<beschreibung>.py)
 ```
 
@@ -106,18 +107,25 @@ Die Spielmechanik ist TDD-getrieben mit Unit-Tests abgedeckt. Jeder Testfall
 liegt in einer eigenen Datei `tests/should_<beschreibung>.py`:
 
 ```bash
-# Direkt (virtuelle Umgebung aktivieren)
-python -m unittest discover -s tests -p 'should_*.py'
+# Parallel (Default: so viele Worker wie CPU-Kerne, steuerbar mit -j)
+python tests/run_parallel.py
 
-# Oder über Meson
+# Oder über Meson (nutzt den parallelen Runner)
 meson test -C builddir
+
+# Sequentiell, falls gewünscht
+python -m unittest discover -s tests -p 'should_*.py'
 ```
 
 Die Dateien `should_*` um `game.py` prüfen die GTK-freie Spiellogik
 (Ziehen, Ablegen, Aufdecken, Recycling, Gewinnbedingung) und nutzen die
 Helfer aus `tests/helpers.py`. Die UI-Tests zur Drag-&-Drop-Integration
 bauen auf der gemeinsamen Basis `tests/ui_support.py` auf und überspringen
-sich automatisch, wenn keine GTK-Anzeige verfügbar ist.
+sich automatisch, wenn keine GTK-Anzeige verfügbar ist. Der Runner
+`tests/run_parallel.py` verteilt die Testfälle per Round-Robin auf
+Worker-Prozesse (jeder Worker mit eigener GTK-Anzeige-Verbindung) und
+schlägt fehl, sobald ein Testfall fehlschlägt; neue `should_*`-Dateien
+werden zur Laufzeit erkannt, ganz ohne Meson-Reconfigure.
 
 ## Entwicklungs-Roadmap (Iterationen)
 

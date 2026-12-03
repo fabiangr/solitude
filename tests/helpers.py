@@ -2,7 +2,8 @@
 
 Jeder Testfall liegt in einer eigenen Datei tests/should_*.py. Ausführen:
 
-    python -m unittest discover -s tests -p 'should_*.py'
+    python tests/run_parallel.py        (parallel, Default: alle Kerne)
+    python -m unittest discover -s tests -p 'should_*.py'   (sequenziell)
 oder
     meson test -C builddir
 """

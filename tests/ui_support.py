@@ -17,7 +17,7 @@ import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gtk, GLib  # noqa: E402
+from gi.repository import Gdk, Gtk, GLib  # noqa: E402
 
 from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
 from solitude.game import Card, Game  # noqa: E402
@@ -35,7 +35,10 @@ __all__ = [
 ]
 
 try:
-    GTK_DISPLAY = bool(Gtk.init_check())
+    # Gtk.init_check() allein reicht nicht: GTK4 initialisiert den Core
+    # auch ohne Anzeige und öffnet den Display erst lazy. Deshalb zusätzlich
+    # prüfen, dass wirklich eine Anzeige-Verbindung besteht.
+    GTK_DISPLAY = bool(Gtk.init_check()) and Gdk.Display.get_default() is not None
 except Exception:  # pragma: no cover - fehlende GTK-Bindings
     GTK_DISPLAY = False
 
@@ -63,6 +66,8 @@ class UIDragTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        if not GTK_DISPLAY:
+            raise unittest.SkipTest("GTK-Anzeige nicht verfügbar")
         cls.app = _shared_app()
 
     def setUp(self):
