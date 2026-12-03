@@ -16,15 +16,19 @@ import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Adw, Gio
+from gi.repository import Gtk, Adw, Gio  # noqa: E402  (require_version geht voraus)
 
 # Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
+    from .app_info import APP_ID, APP_NAME, APP_VERSION
     from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from .game import Card, Game, Pile, TableauPile, Waste
+    from .glide import Glide
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
+    from app_info import APP_ID, APP_NAME, APP_VERSION
     from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from game import Card, Game, Pile, TableauPile, Waste
+    from glide import Glide
 
 # ---------------------------------------------------------------------------
 # Spielfeld-Geometrie (klassisches Klondike-Layout)
@@ -46,6 +50,12 @@ DROP_GLIDE_MS = 500  # Dauer, in der Karten beim Loslassen zum Ziel gleiten
 
 MIN_WINDOW_WIDTH = 800  # Mindestfenstergröße (auch Default)
 MIN_WINDOW_HEIGHT = 600
+
+# Response-IDs der Adwaita-Dialoge (Vertrag mit add_response/response-Signal)
+CONFIRM_RESPONSE_YES = "ja"
+CONFIRM_RESPONSE_NO = "nein"
+WIN_RESPONSE_NEW_GAME = "again"
+WIN_RESPONSE_CLOSE = "close"
 
 # Grundriss des Bretts in Basisgröße — Grundlage der Brett-Skalierung:
 # 7 Spalten breit; vertikal die längste Säule der klassischen
@@ -75,26 +85,12 @@ class _DragState:
     last_py: int
 
 
-@dataclass
-class _GlideAnim:
-    """Laufende Gleit-Animation: Schwebekarte wandert zum Ablageziel."""
-
-    ghost: Gtk.Widget  # schwebende Karte(n), gleiten zum Ziel
-    from_px: int  # Startposition (skaliert)
-    from_py: int
-    to_px: int  # Zielposition (skaliert)
-    to_py: int
-    start_us: int  # Frame-Zeit des ersten Ticks (0 = noch nicht gelaufen)
-    tick_id: int  # 0 = kein Tick-Callback registriert
-    on_done: Callable[[], None] | None  # Aktion nach dem Ankommen
-
-
-class MyApp(Adw.Application):
+class SolitudeApp(Adw.Application):
     """Hauptanwendung: hält die App-Actions, aber keinen Spielzustand."""
 
     def __init__(self):
         super().__init__(
-            application_id="com.example.solitude",
+            application_id=APP_ID,
             flags=Gio.ApplicationFlags.FLAGS_NONE,
         )
         self.connect("activate", self.on_activate)
@@ -117,7 +113,7 @@ class MyApp(Adw.Application):
         """Erzeugt das Hauptfenster (falls noch nicht vorhanden)."""
         win = self.props.active_window
         if not win:
-            win = MyWindow(application=self)
+            win = MainWindow(application=self)
             win.present()
 
     # ------------------------------------------------------------------
@@ -132,18 +128,19 @@ class MyApp(Adw.Application):
     def on_about_activate(self, _action, _parameter) -> None:
         """Zeigt den About-Dialog."""
         about_dialog = Adw.AboutDialog()
-        about_dialog.set_application_name("solitude")
-        about_dialog.set_version("1.0.0")
+        about_dialog.set_application_name(APP_NAME)
+        about_dialog.set_version(APP_VERSION)
         about_dialog.set_authors(["Your Name"])
         about_dialog.set_website("https://example.com")
         about_dialog.set_website_label("Website")
         about_dialog.present(self.props.active_window)
 
-class MyWindow(Gtk.Window):
+
+class MainWindow(Gtk.Window):
     """Hauptfenster: hält das Spielmodell und rendert es als Karten."""
 
     def __init__(self, application: Gtk.Application):
-        super().__init__(application=application, title="solitude")
+        super().__init__(application=application, title=APP_NAME)
         self.set_default_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         self.set_size_request(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
 
@@ -152,7 +149,7 @@ class MyWindow(Gtk.Window):
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
         self._entries: list[tuple[CardWidget, int, int, Pile]] = []
         self._drag: _DragState | None = None
-        self._glide: _GlideAnim | None = None  # laufendes Gleiten zum Ziel
+        self._glide_obj: Glide | None = None  # laufendes Gleiten zum Ziel
         self._glide_ms = DROP_GLIDE_MS  # Dauer des Gleitens (0 = sofort)
         self._stock_pressed = False  # Druck auf den Nachziehstapel
         self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
@@ -179,7 +176,7 @@ class MyWindow(Gtk.Window):
         self.set_child(box)
 
         header_bar = Adw.HeaderBar()
-        header_bar.set_title_widget(Gtk.Label(label="solitude"))
+        header_bar.set_title_widget(Gtk.Label(label=APP_NAME))
         self.set_titlebar(header_bar)
 
         box.append(self._build_toolbar())
@@ -223,9 +220,10 @@ class MyWindow(Gtk.Window):
 
     def refresh_ui(self) -> None:
         """Baut das Spielbrett anhand des Spielmodells neu auf."""
-        if self._glide is not None:
+        glide = self._glide
+        if glide is not None:
             # laufendes Gleiten verwerfen: Schwebekarte fällt mit dem Rest weg
-            self._cancel_glide()
+            glide.cancel()
         if self._drag is not None:
             # laufenden Drag verwerfen: Schwebekarte entfernen
             self.board.remove(self._drag.ghost)
@@ -296,10 +294,12 @@ class MyWindow(Gtk.Window):
             heading="Soll ein neues Spiel begonnen werden?",
             body="Das laufende Spiel geht dabei verloren.",
         )
-        dialog.add_response("ja", "Ja")
-        dialog.add_response("nein", "Nein")
-        dialog.set_response_appearance("ja", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_close_response("nein")  # Esc zählt als „Nein“
+        dialog.add_response(CONFIRM_RESPONSE_YES, "Ja")
+        dialog.add_response(CONFIRM_RESPONSE_NO, "Nein")
+        dialog.set_response_appearance(
+            CONFIRM_RESPONSE_YES, Adw.ResponseAppearance.SUGGESTED
+        )
+        dialog.set_close_response(CONFIRM_RESPONSE_NO)  # Esc zählt als „Nein“
         dialog.connect("response", self._on_confirm_new_game_response)
         self._confirm_dialog = dialog
         dialog.present(self)
@@ -307,7 +307,7 @@ class MyWindow(Gtk.Window):
     def _on_confirm_new_game_response(self, _dialog, response: str) -> None:
         """Rückfrage-Dialog: „Ja“ startet die neue Partie, sonst nichts."""
         self._confirm_dialog = None
-        if response == "ja":
+        if response == CONFIRM_RESPONSE_YES:
             self.new_game()
 
     def new_game(self) -> None:
@@ -323,11 +323,12 @@ class MyWindow(Gtk.Window):
 
     def _on_drag_begin(self, _gesture, start_x: float, start_y: float) -> None:
         """Drag-Start: Doppelklick auswerten, Ziehfähigkeit prüfen, Stock merken."""
-        if self._glide is not None:
+        glide = self._glide
+        if glide is not None:
             # Noch laufendes Gleiten sofort abschließen: Das Brett muss
             # konsistent zum Modell sein, bevor neue Eingaben ausgewertet
             # werden
-            self._end_glide()
+            glide.finish()
         is_double = self._is_double_click(start_x, start_y)
         self._last_press = (time.monotonic(), start_x, start_y)
         # Doppelklick: oberste Karte direkt auf die passende Foundation
@@ -447,6 +448,13 @@ class MyWindow(Gtk.Window):
     # Gleiten: Schwebekarten wandern sanft an ihre neue Position
     # ------------------------------------------------------------------
 
+    @property
+    def _glide(self) -> Glide | None:
+        """Laufendes Gleiten oder None — ein beendetes Gleiten zählt als None."""
+        if self._glide_obj is not None and self._glide_obj.finished:
+            return None
+        return self._glide_obj
+
     def _start_glide(
             self,
             ghost: Gtk.Widget,
@@ -462,57 +470,14 @@ class MyWindow(Gtk.Window):
         das Gleiten sofort (ohne Frame-Callback) — Tests nutzen das für
         ein deterministisches, synchrones Verhalten.
         """
-        anim = _GlideAnim(
-            ghost=ghost,
-            from_px=from_px, from_py=from_py,
-            to_px=to_px, to_py=to_py,
-            start_us=0, tick_id=0,
+        glide = Glide(
+            self.board, ghost,
+            from_px, from_py, to_px, to_py,
+            duration_ms=self._glide_ms,
             on_done=on_done,
         )
-        self._glide = anim
-        if (from_px, from_py) == (to_px, to_py) or self._glide_ms <= 0:
-            self._end_glide()
-            return
-        anim.tick_id = self.board.add_tick_callback(self._on_glide_tick)
-
-    def _on_glide_tick(self, _board, frame_clock) -> bool:
-        """Frame-Callback: bewegt die Schwebekarte mit Ease-out aufs Ziel."""
-        anim = self._glide
-        if anim is None:
-            return False
-        now = frame_clock.get_frame_time()
-        if anim.start_us == 0:
-            anim.start_us = now  # erste Frame-Zeit ist der Startpunkt
-        progress = (now - anim.start_us) / max(self._glide_ms * 1000, 1)
-        if progress >= 1.0:
-            self._end_glide()
-            return False
-        eased = 1.0 - (1.0 - progress) ** 3  # ease-out: sanftes Ankommen
-        px = anim.from_px + (anim.to_px - anim.from_px) * eased
-        py = anim.from_py + (anim.to_py - anim.from_py) * eased
-        self.board.move(anim.ghost, round(px), round(py))
-        return True
-
-    def _end_glide(self) -> None:
-        """Gleiten abschließen: Schwebekarte weg, Abschluss-Aktion ausführen."""
-        anim = self._stop_glide()
-        if anim is None:
-            return
-        if anim.ghost.get_parent() is not None:
-            self.board.remove(anim.ghost)
-        if anim.on_done is not None:
-            anim.on_done()
-
-    def _cancel_glide(self) -> None:
-        """Gleiten ohne Abschluss-Aktion abbrechen (z. B. bei Neuaufbau)."""
-        self._stop_glide()
-
-    def _stop_glide(self) -> _GlideAnim | None:
-        """Stoppt das laufende Gleiten und gibt es zurück (None: keines läuft)."""
-        anim, self._glide = self._glide, None
-        if anim is not None and anim.tick_id:
-            self.board.remove_tick_callback(anim.tick_id)
-        return anim
+        self._glide_obj = glide
+        glide.start()
 
     # ------------------------------------------------------------------
     # Doppelklick: oberste Karte direkt auf die passende Foundation
@@ -594,16 +559,18 @@ class MyWindow(Gtk.Window):
                 heading="Gewonnen!",
                 body="Alle 52 Karten liegen auf den Zielstapeln.",
             )
-            dialog.add_response("again", "Neues Spiel")
-            dialog.add_response("close", "Schließen")
-            dialog.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
+            dialog.add_response(WIN_RESPONSE_NEW_GAME, "Neues Spiel")
+            dialog.add_response(WIN_RESPONSE_CLOSE, "Schließen")
+            dialog.set_response_appearance(
+                WIN_RESPONSE_NEW_GAME, Adw.ResponseAppearance.SUGGESTED
+            )
             dialog.connect("response", self._on_win_response)
             self._win_dialog = dialog
             dialog.present(self)
 
     def _on_win_response(self, _dialog, response: str) -> None:
         """Gewinn-Dialog: „Neues Spiel" startet eine neue Partie."""
-        if response == "again":
+        if response == WIN_RESPONSE_NEW_GAME:
             self.new_game()
 
     def _entry_at(
@@ -698,7 +665,7 @@ class MyWindow(Gtk.Window):
 
 def main() -> int:
     """Einstiegspunkt: gibt den Exit-Code der Anwendung zurück."""
-    app = MyApp()
+    app = SolitudeApp()
     return app.run()
 
 

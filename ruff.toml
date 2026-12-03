@@ -1,0 +1,9 @@
+# Lint-Regeln für solitude — ausgeführt als Meson-Test "lint"
+# (ruff check src tests, siehe meson.build).
+# Bewusst schlank: harte Fehler (Syntax, ungenutzte/undefinierte Namen),
+# keine Stil-Diktatur — die Formatierung übernimmt der IDE-Formatter.
+line-length = 88
+target-version = "py312"
+
+[lint]
+select = ["E4", "E7", "E9", "F"]

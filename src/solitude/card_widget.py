@@ -23,8 +23,8 @@ import gi
 
 gi.require_version('Gtk', '4.0')
 
-from gi.repository import Gtk
-import cairo
+from gi.repository import Gtk  # noqa: E402  (gi.require_version geht voraus)
+import cairo  # noqa: E402
 
 if TYPE_CHECKING:
     from .game import Card

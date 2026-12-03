@@ -1,7 +1,22 @@
 # solitude – Solitaire für GNOME (Python/GTK4 + libadwaita)
+#
+# Die Paket-Version wird aus src/solitude/app_info.py abgeleitet — dort
+# liegt die autoritative App-Identität (APP_ID, APP_NAME, APP_VERSION).
 project(
   'solitude',
-  version: '1.0.0',
+  version: run_command(
+    ['python3', '-c', '''
+import re
+import sys
+
+source = open(sys.argv[1], encoding="utf-8").read()
+match = re.search(r"^APP_VERSION = .([^'\"\\\\]+).$", source, re.MULTILINE)
+if not match:
+    raise SystemExit('APP_VERSION in app_info.py nicht gefunden')
+print(match.group(1))
+''', files('src/solitude/app_info.py')],
+    check: true,
+  ).stdout().strip(),
   meson_version: '>=1.0.0',
 )
 
@@ -25,8 +40,10 @@ datadir = join_paths(prefix, get_option('datadir'))
 py.install_sources(
   [
     'src/solitude/__init__.py',
+    'src/solitude/app_info.py',
     'src/solitude/main.py',
     'src/solitude/game.py',
+    'src/solitude/glide.py',
     'src/solitude/card_widget.py',
   ],
   subdir: 'solitude',
@@ -68,3 +85,15 @@ test(
   env: ['PYTHONPATH=' + meson.project_source_root() / 'src'],
   timeout: 120,
 )
+
+# Lint mit ruff, falls installiert (z. B. in .venv) — sonst wird der
+# Test bewusst übersprungen statt zu fehlschlagen. Regeln: ruff.toml.
+ruff = find_program('ruff', required: false)
+if ruff.found()
+  test(
+    'lint',
+    ruff,
+    args: ['check', 'src', 'tests'],
+    workdir: meson.project_source_root(),
+  )
+endif

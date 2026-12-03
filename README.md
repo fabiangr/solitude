@@ -45,8 +45,10 @@ solitude/
 └── src/
     └── solitude/
         ├── __init__.py
+        ├── app_info.py       # App-Identität (APP_ID, Name, Version — eine Quelle)
         ├── main.py           # App, Fenster und Klondike-Darstellung
         ├── game.py           # Spielmodell: Karten, Stapel, Austeilen
+        ├── glide.py          # Gleit-Animation für Schwebekarten
         └── card_widget.py    # Cairo-gezeichnete Spielkarten
 ├── tests/
 │   ├── helpers.py             # Gemeinsame Helfer für die Spielmechanik-Tests
@@ -115,6 +117,9 @@ meson test -C builddir
 
 # Sequentiell, falls gewünscht
 python -m unittest discover -s tests -p 'should_*.py'
+
+# Lint (ruff; als Meson-Test "lint" automatisch, sobald ruff im PATH liegt)
+.venv/bin/ruff check src tests
 ```
 
 Die Dateien `should_*` um `game.py` prüfen die GTK-freie Spiellogik

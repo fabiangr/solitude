@@ -41,9 +41,13 @@ class Card:
         """Farbe der Karte ('red' oder 'black'), abgeleitet aus dem Suit."""
         return "red" if self.suit in ("♥", "♦") else "black"
 
-    def flip(self, face_up: bool = True) -> None:
-        """Setzt die Sichtbarkeit der Karte."""
-        self.face_up = face_up
+    def turn_face_up(self) -> None:
+        """Deckt die Karte auf."""
+        self.face_up = True
+
+    def turn_face_down(self) -> None:
+        """Dreht die Karte verdeckt."""
+        self.face_up = False
 
 
 class Deck:
@@ -187,7 +191,7 @@ class Game:
 
         for index, pile in enumerate(self.tableau):
             dealt = deck.deal(index + 1)
-            dealt[-1].flip(True)  # oberste Karte offen, Rest bleibt verdeckt
+            dealt[-1].turn_face_up()  # oberste Karte offen, Rest bleibt verdeckt
             pile.extend(dealt)
 
         # Rest des Decks liegt verdeckt als Nachziehstapel
@@ -211,12 +215,12 @@ class Game:
         """
         if not self.stock.is_empty():
             card = self.stock.take_top()
-            card.flip(True)
+            card.turn_face_up()
             self.waste.add(card)
         elif not self.waste.is_empty():
             cards = list(self.waste)
             for card in cards:
-                card.flip(False)
+                card.turn_face_down()
             self.stock.extend(reversed(cards))
             self.waste.clear()
 
@@ -242,9 +246,7 @@ class Game:
         if any(not c.face_up for c in tail):
             return []
         for lower, upper in zip(tail, tail[1:]):
-            if self._rank_index(upper) != self._rank_index(lower) - 1:
-                return []
-            if upper.color == lower.color:
+            if not self._fits_on_tableau(lower, upper):
                 return []
         return tail
 
@@ -259,24 +261,33 @@ class Game:
         if not cards or isinstance(pile, (Stock, Waste)):
             return False
         if isinstance(pile, Foundation):
-            if len(cards) != 1:
-                return False
-            card = cards[0]
-            if pile.is_empty():
-                return card.rank == "A"
-            top = pile.top()
-            return (
-                card.suit == top.suit
-                and self._rank_index(card) == self._rank_index(top) + 1
-            )
-        # Tableau
-        first = cards[0]
+            return self._foundation_accepts(pile, cards)
+        return self._tableau_accepts(pile, cards)
+
+    def _foundation_accepts(self, pile: Foundation, cards: list[Card]) -> bool:
+        """Foundation-Regel: Einzelkarte, Ass startet, sonst gleicher Suit aufsteigend."""
+        if len(cards) != 1:
+            return False
+        card = cards[0]
         if pile.is_empty():
-            return first.rank == "K"
+            return card.rank == "A"
         top = pile.top()
         return (
-            first.color != top.color
-            and self._rank_index(first) == self._rank_index(top) - 1
+            card.suit == top.suit
+            and self._rank_index(card) == self._rank_index(top) + 1
+        )
+
+    def _tableau_accepts(self, pile: Pile, cards: list[Card]) -> bool:
+        """Tableau-Regel: König startet auf leerer Säule, sonst absteigend farbwechselnd."""
+        if pile.is_empty():
+            return cards[0].rank == "K"
+        return self._fits_on_tableau(pile.top(), cards[0])
+
+    def _fits_on_tableau(self, lower: Card, upper: Card) -> bool:
+        """Tableau-Schritt: `upper` um einen Rang niedriger als `lower`, Farbe wechselt."""
+        return (
+            upper.color != lower.color
+            and self._rank_index(upper) == self._rank_index(lower) - 1
         )
 
     def remove_cards(self, pile: Pile, cards: list[Card]) -> bool:
@@ -300,7 +311,7 @@ class Game:
         Stapeln geschieht nichts.
         """
         if isinstance(pile, TableauPile) and not pile.is_empty():
-            pile.top().flip(True)
+            pile.top().turn_face_up()
 
     def drop_cards(self, pile: Pile, cards: list[Card]) -> bool:
         """Legt die Kartenfolge regelkonform auf `pile` ab."""

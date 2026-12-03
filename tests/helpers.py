@@ -17,15 +17,20 @@ if _SRC not in sys.path:
 from solitude.game import Card, Game  # noqa: E402
 
 
-def fresh_game() -> Game:
-    """Spiel mit geleerten Stapeln für deterministische Tests."""
-    game = Game()
+def clear_table(game: Game) -> None:
+    """Leert alle Stapel eines Spiels (für deterministische Tests)."""
     game.stock.clear()
     game.waste.clear()
     for pile in game.foundations:
         pile.clear()
     for pile in game.tableau:
         pile.clear()
+
+
+def fresh_game() -> Game:
+    """Neues Spiel mit geleerten Stapeln für deterministische Tests."""
+    game = Game()
+    clear_table(game)
     return game
 
 

@@ -14,14 +14,16 @@ if _SRC not in sys.path:
 
 import gi  # noqa: E402
 
+gi.require_version("Gdk", "4.0")  # vor dem Gdk-Import (sonst PyGIWarning)
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Gdk, Gtk, GLib  # noqa: E402
 
+from helpers import card, clear_table  # noqa: E402
 from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
-from solitude.game import Card, Game  # noqa: E402
-from solitude.main import MyWindow, COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
+from solitude.game import Game  # noqa: E402
+from solitude.main import MainWindow, COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
 
 # Re-Exports: Testfälle beziehen Konstanten und Helfer aus diesem Modul.
 __all__ = [
@@ -41,11 +43,6 @@ try:
     GTK_DISPLAY = bool(Gtk.init_check()) and Gdk.Display.get_default() is not None
 except Exception:  # pragma: no cover - fehlende GTK-Bindings
     GTK_DISPLAY = False
-
-
-def card(suit: str, rank: str, face_up: bool = True) -> Card:
-    """Karte in Kurzschreibweise."""
-    return Card(suit, rank, face_up)
 
 
 _app = None
@@ -71,16 +68,10 @@ class UIDragTestCase(unittest.TestCase):
         cls.app = _shared_app()
 
     def setUp(self):
-        self.win = MyWindow(self.app)
+        self.win = MainWindow(self.app)
         self.win.present()
         self._pump(200)
-        game = self.win.game
-        game.stock.clear()
-        game.waste.clear()
-        for pile in game.foundations:
-            pile.clear()
-        for pile in game.tableau:
-            pile.clear()
+        clear_table(self.win.game)
         self.win.refresh_ui()
         self._pump(100)
         # UI-Tests prüfen synchron: kein Gleiten nach dem Loslassen
