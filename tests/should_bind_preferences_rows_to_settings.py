@@ -1,0 +1,44 @@
+"""UI: Die Präferenzen-Schalter sind an GSettings gebunden."""
+import unittest
+
+from ui_support import SETTINGS_AVAILABLE, UIDragTestCase  # noqa: E402
+from solitude.settings import KEY_ANIMATE_MOVES, KEY_CONFIRM_NEW_GAME  # noqa: E402
+
+
+@unittest.skipUnless(SETTINGS_AVAILABLE, "GSettings-Schema nicht verfügbar")
+class TestPreferenceRowsBinding(UIDragTestCase):
+    def test_switch_rows_follow_settings(self):
+        settings_obj = self.win._settings
+        self.win.show_preferences()
+        self._pump(100)
+        rows = self.win._preference_rows
+
+        self.assertEqual(
+            rows[KEY_ANIMATE_MOVES].get_active(),
+            settings_obj.get_boolean(KEY_ANIMATE_MOVES),
+        )
+        self.assertEqual(
+            rows[KEY_CONFIRM_NEW_GAME].get_active(),
+            settings_obj.get_boolean(KEY_CONFIRM_NEW_GAME),
+        )
+        self.win._preferences_window.close()
+
+    def test_toggling_row_writes_to_settings(self):
+        settings_obj = self.win._settings
+        self.win.show_preferences()
+        self._pump(100)
+        row = self.win._preference_rows[KEY_ANIMATE_MOVES]
+        original = settings_obj.get_boolean(KEY_ANIMATE_MOVES)
+
+        row.set_active(not original)
+        self._pump(100)
+        self.assertEqual(settings_obj.get_boolean(KEY_ANIMATE_MOVES), not original)
+
+        row.set_active(original)  # Zustand zurücksetzen
+        self._pump(100)
+        self.assertEqual(settings_obj.get_boolean(KEY_ANIMATE_MOVES), original)
+        self.win._preferences_window.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

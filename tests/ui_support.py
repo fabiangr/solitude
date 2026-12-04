@@ -3,14 +3,55 @@
 Benötigt eine GTK-Anzeige (Display) — andernfalls werden die Tests
 übersprungen. Die eigentlichen Testfälle liegen in should_*.py.
 """
+import atexit
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
 
 _SRC = str(Path(__file__).resolve().parents[1] / "src")
+_DATA = str(Path(__file__).resolve().parents[1] / "data")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
+
+
+def _prepare_gsettings_env() -> None:
+    """Isoliert GSettings für die UI-Tests (eigenes Schema, Keyfile-Backend).
+
+    Kompiliert das Schema in ein temporäres Verzeichnis und leitet die
+    GIO-Umgebungsvariablen dorthin (sowie das Konfigurationsverzeichnis
+    in ein Temp-Verzeichnis). Tests lesen und schreiben damit ihre
+    eigenen Einstellungen — weder installiertes Schema noch die echte
+    Nutzer-Konfiguration (dconf) werden berührt. Ohne
+    glib-compile-schemas bleibt alles beim Standard: Tests, die
+    Einstellungen brauchen, überspringen sich dann (SETTINGS_AVAILABLE).
+    """
+    if not os.environ.get("GSETTINGS_SCHEMA_DIR"):
+        compiler = shutil.which("glib-compile-schemas")
+        if compiler is None:
+            return
+        schema_dir = tempfile.mkdtemp(prefix="solitude-schemas-")
+        try:
+            subprocess.run(
+                [compiler, "--targetdir", schema_dir, _DATA],
+                check=True,
+                capture_output=True,
+            )
+        except subprocess.SubprocessError:
+            return
+        config_dir = tempfile.mkdtemp(prefix="solitude-gsettings-")
+        atexit.register(shutil.rmtree, schema_dir, ignore_errors=True)
+        atexit.register(shutil.rmtree, config_dir, ignore_errors=True)
+        os.environ["GSETTINGS_SCHEMA_DIR"] = schema_dir
+        os.environ["GSETTINGS_BACKEND"] = "keyfile"
+        os.environ["XDG_CONFIG_HOME"] = config_dir
+
+
+_prepare_gsettings_env()
 
 import gi  # noqa: E402
 
@@ -24,10 +65,15 @@ from helpers import card, clear_table  # noqa: E402
 from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
 from solitude.game import Game  # noqa: E402
 from solitude.main import MainWindow, COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
+from solitude.settings import load_settings  # noqa: E402
+
+# Einstellungen testbar? (False ohne glib-compile-schemas bzw. Schema)
+SETTINGS_AVAILABLE = load_settings() is not None
 
 # Re-Exports: Testfälle beziehen Konstanten und Helfer aus diesem Modul.
 __all__ = [
     "GTK_DISPLAY",
+    "SETTINGS_AVAILABLE",
     "UIDragTestCase",
     "CARD_WIDTH",
     "CARD_HEIGHT",
@@ -78,7 +124,8 @@ class UIDragTestCase(unittest.TestCase):
         self.win._glide_ms = 0
 
     def tearDown(self):
-        self.win.destroy()
+        if self.win is not None:
+            self.win.destroy()
         self._pump(100)
 
     # -- Hilfs ------------------------------------------------------------

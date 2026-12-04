@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="com.example.solitude" path="/com/example/solitude/">
+    <key name="animate-moves" type="b">
+      <default>true</default>
+      <summary>Animate card movements</summary>
+      <description>Whether cards glide to their new position instead of jumping</description>
+    </key>
+    <key name="confirm-new-game" type="b">
+      <default>true</default>
+      <summary>Ask before starting a new game</summary>
+      <description>Whether to confirm before a new game discards the running one</description>
+    </key>
     <key name="window-size" type="(ii)">
       <default>(800, 600)</default>
       <summary>Last window size</summary>

@@ -24,11 +24,29 @@ try:
     from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from .game import Card, Game, Pile, TableauPile, Waste
     from .glide import Glide
+    from .settings import (
+        DEFAULTS,
+        KEY_ANIMATE_MOVES,
+        KEY_CONFIRM_NEW_GAME,
+        get_boolean,
+        get_window_size,
+        load_settings,
+        set_window_size,
+    )
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from app_info import APP_ID, APP_NAME, APP_VERSION
     from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from game import Card, Game, Pile, TableauPile, Waste
     from glide import Glide
+    from settings import (
+        DEFAULTS,
+        KEY_ANIMATE_MOVES,
+        KEY_CONFIRM_NEW_GAME,
+        get_boolean,
+        get_window_size,
+        load_settings,
+        set_window_size,
+    )
 
 # ---------------------------------------------------------------------------
 # Spielfeld-Geometrie (klassisches Klondike-Layout)
@@ -139,6 +157,7 @@ class SolitudeApp(Adw.Application):
         actions = {
             "about": self.on_about_activate,
             "new-game": self.on_new_game_activate,
+            "preferences": self.on_preferences_activate,
         }
         for name, handler in actions.items():
             action = Gio.SimpleAction.new(name, None)
@@ -146,6 +165,7 @@ class SolitudeApp(Adw.Application):
             self.add_action(action)
 
         self.set_accels_for_action("app.new-game", ["<primary>N"])
+        self.set_accels_for_action("app.preferences", ["<primary>comma"])
 
     def on_activate(self, _application) -> None:
         """Erzeugt das Hauptfenster (falls noch nicht vorhanden)."""
@@ -162,6 +182,11 @@ class SolitudeApp(Adw.Application):
         """App-Action 'new-game': Rückfrage zeigen, dann neue Partie."""
         if self.props.active_window:
             self.props.active_window.confirm_new_game()
+
+    def on_preferences_activate(self, _action, _parameter) -> None:
+        """App-Action 'preferences': Präferenzen-Dialog des Fensters zeigen."""
+        if self.props.active_window:
+            self.props.active_window.show_preferences()
 
     def on_about_activate(self, _action, _parameter) -> None:
         """Zeigt den About-Dialog."""
@@ -181,8 +206,11 @@ class MainWindow(Gtk.Window):
         super().__init__(application=application, title=APP_NAME)
         # Mindestgröße erzwingen (darunter nicht spielbar); größere
         # Fenster skalieren das Brett per fit_scale mit.
-        self.set_default_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         self.set_size_request(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
+        # Einstellungen laden; gespeicherte Fenstergröße wiederherstellen
+        # (set_size_request hält zugleich das Minimum)
+        self._settings = load_settings()
+        self.set_default_size(*get_window_size(self._settings))
 
         self.game = Game()  # mischt und teilt klassisch aus
         self._scale = 1.0  # aktueller Brett-Maßstab
@@ -190,12 +218,16 @@ class MainWindow(Gtk.Window):
         self._entries: list[tuple[CardWidget, int, float, Pile]] = []
         self._drag: _DragState | None = None
         self._glide_obj: Glide | None = None  # laufendes Gleiten zum Ziel
-        self._glide_ms = DROP_GLIDE_MS  # Dauer des Gleitens (0 = sofort)
+        # Dauer des Gleitens (0 = sofort): Property liest live aus den
+        # Einstellungen; Tests setzen einen Override (siehe _glide_ms)
+        self._glide_ms_override: int | None = None
         self._stock_pressed = False  # Druck auf den Nachziehstapel
         self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
         self._win_dialog_open = False
         self._win_dialog = None
         self._confirm_dialog = None  # Rückfrage vor „Neu“
+        self._preferences_window = None  # Präferenzen-Dialog (eine Instanz)
+        self._preference_rows: dict[str, Adw.SwitchRow] = {}
         self._layout_connected = False
         self.setup_ui()
         self.refresh_ui()
@@ -204,6 +236,7 @@ class MainWindow(Gtk.Window):
         # u. a. nach Größenänderung (notify::allocation feuert in GTK4
         # bei dynamischen Größenänderungen nicht zuverlässig).
         self.connect("map", self._on_window_map)
+        self.connect("close-request", self._on_close_request)
 
     # ------------------------------------------------------------------
     # UI-Aufbau
@@ -217,6 +250,7 @@ class MainWindow(Gtk.Window):
 
         header_bar = Adw.HeaderBar()
         header_bar.set_title_widget(Gtk.Label(label=APP_NAME))
+        header_bar.pack_end(self._build_primary_menu_button())
         self.set_titlebar(header_bar)
 
         box.append(self._build_toolbar())
@@ -233,6 +267,21 @@ class MainWindow(Gtk.Window):
         new_button.set_action_name("app.new-game")
         toolbar.append(new_button)
         return toolbar
+
+    @staticmethod
+    def _build_primary_menu_button() -> Gtk.MenuButton:
+        """Primär-Menü (Hamburger) mit den App-Actions — HIG-üblich oben rechts."""
+        menu = Gio.Menu()
+        menu.append("Neues Spiel", "app.new-game")
+        section = Gio.Menu()
+        section.append("Einstellungen", "app.preferences")
+        section.append("Info", "app.about")
+        menu.append_section(None, section)
+
+        menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic")
+        menu_button.set_menu_model(menu)
+        menu_button.set_primary(True)
+        return menu_button
 
     def _build_board(self) -> Gtk.ScrolledWindow:
         """Spielfeld: Karten fest positioniert (Gtk.Fixed) hinter Viewport.
@@ -341,7 +390,10 @@ class MainWindow(Gtk.Window):
     # ------------------------------------------------------------------
 
     def confirm_new_game(self) -> None:
-        """Rückfrage, bevor ein laufendes Spiel verworfen wird."""
+        """Neue Partie: je Einstellung vorher nachfragen, sonst direkt starten."""
+        if not get_boolean(self._settings, KEY_CONFIRM_NEW_GAME):
+            self.new_game()
+            return
         dialog = Adw.AlertDialog(
             heading="Soll ein neues Spiel begonnen werden?",
             body="Das laufende Spiel geht dabei verloren.",
@@ -368,6 +420,71 @@ class MainWindow(Gtk.Window):
         self._win_dialog_open = False
         self._win_dialog = None
         self.refresh_ui()
+
+    # ------------------------------------------------------------------
+    # Einstellungen: Fenstergröße merken, Präferenzen-Dialog
+    # ------------------------------------------------------------------
+
+    def _on_close_request(self, _window) -> bool:
+        """Fenstergröße sichern; Rückgabe False lässt das Schließen zu."""
+        set_window_size(self._settings, self.get_width(), self.get_height())
+        return False
+
+    def show_preferences(self) -> None:
+        """Präferenzen-Dialog zeigen: Schalter an GSettings gebunden."""
+        if self._preferences_window is not None:
+            self._preferences_window.present()
+            return
+        window = Adw.PreferencesWindow(modal=True)
+        window.set_transient_for(self)
+        window.set_search_enabled(False)
+        window.add(self._build_preferences_page())
+        window.connect("close-request", self._on_preferences_window_closed)
+        self._preferences_window = window
+        window.present()
+
+    def _build_preferences_page(self) -> Adw.PreferencesPage:
+        """Seite 'Allgemein' mit den Verhaltens-Schaltern."""
+        row_animate = Adw.SwitchRow(
+            title="Kartenbewegung animieren",
+            subtitle="Karten gleiten beim Ablegen an ihre neue Position",
+        )
+        row_confirm = Adw.SwitchRow(
+            title="Rückfrage vor neuem Spiel",
+            subtitle="Vor dem Verwerfen eines laufenden Spiels nachfragen",
+        )
+        if self._settings is not None:
+            self._settings.bind(
+                KEY_ANIMATE_MOVES, row_animate, "active",
+                Gio.SettingsBindFlags.DEFAULT,
+            )
+            self._settings.bind(
+                KEY_CONFIRM_NEW_GAME, row_confirm, "active",
+                Gio.SettingsBindFlags.DEFAULT,
+            )
+        else:
+            # Ohne Schema (z. B. Skript-Start ohne Installation) wäre ein
+            # Schalter wirkungslos — deshalb deaktiviert mit Defaults.
+            row_animate.set_active(DEFAULTS[KEY_ANIMATE_MOVES])
+            row_confirm.set_active(DEFAULTS[KEY_CONFIRM_NEW_GAME])
+            row_animate.set_sensitive(False)
+            row_confirm.set_sensitive(False)
+        self._preference_rows = {
+            KEY_ANIMATE_MOVES: row_animate,
+            KEY_CONFIRM_NEW_GAME: row_confirm,
+        }
+
+        group = Adw.PreferencesGroup(title="Spiel")
+        group.add(row_animate)
+        group.add(row_confirm)
+        page = Adw.PreferencesPage(title="Allgemein")
+        page.add(group)
+        return page
+
+    def _on_preferences_window_closed(self, _window) -> bool:
+        """Präferenzen-Fenster schließt → Referenz lösen; Schließen zulassen."""
+        self._preferences_window = None
+        return False
 
     # ------------------------------------------------------------------
     # Drag & Drop und Stock (mit Klondike-Regeln)
@@ -519,6 +636,21 @@ class MainWindow(Gtk.Window):
     # ------------------------------------------------------------------
     # Gleiten: Schwebekarten wandern sanft an ihre neue Position
     # ------------------------------------------------------------------
+
+    @property
+    def _glide_ms(self) -> int:
+        """Dauer des Gleitens (0 = sofort); Einstellung live gelesen.
+
+        Tests setzen einen Override (0), um deterministisch synchron zu
+        prüfen — Einstellungs-Änderungen überschreiben ihn nicht.
+        """
+        if self._glide_ms_override is not None:
+            return self._glide_ms_override
+        return DROP_GLIDE_MS if get_boolean(self._settings, KEY_ANIMATE_MOVES) else 0
+
+    @_glide_ms.setter
+    def _glide_ms(self, value: int) -> None:
+        self._glide_ms_override = value
 
     @property
     def _glide(self) -> Glide | None:

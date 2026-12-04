@@ -10,11 +10,11 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 
 - **Status**: Spielbare Karten-Ausgabe, App installierbar
 - **Spielmechanik**: Klondike-Regeln mit TDD-Unit-Tests (tests/)
-- **GTK 4.0 Anwendung**: Fenster mit HeaderBar, „Neu"-Button (`Strg+N`) und Karten-Feld
+- **GTK 4.0 Anwendung**: Fenster mit HeaderBar, „Neu"-Button (`Strg+N`), Primär-Menü (Einstellungen `Strg+Komma`, Info) und Karten-Feld
 - **Karten**: Cairo-gezeichnete Spielkarten (`CardWidget`) mit Rückseiten
 - **Spielmodell**: Stock, Waste, 4 Foundations, 7 Tableau getrennt vom UI (`game.py`, GTK-frei)
 - **Startlayout**: klassisches Klondike-Arrangement (oben Stock/Waste/Foundations, darunter 7 überlappende Spielsäulen)
-- **GSettings Schema**: Konfiguriert für Fenster-Präferenzen (Nutzung ab Iteration 7)
+- **GSettings**: Fenstergröße, Gleit-Animation und Rückfrage vor „Neu“ werden persistiert; Präferenzen-Dialog im Primär-Menü
 - **Meson.Build**: Setup, Compile und Install (destdir) laufen durch
 
 ## Technologiestack
@@ -32,7 +32,7 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 solitude/
 ├── .venv/                    # Python virtuelle Umgebung
 ├── data/                     # Installations- und Konfigurations-Dateien
-│   ├── com.example.solitude.gschema.xml  # GSettings Schema (Nutzung ab Iteration 7)
+│   ├── com.example.solitude.gschema.xml  # GSettings Schema (Fenstergröße, Verhalten)
 │   ├── com.example.solitude.desktop      # .desktop Datei für Menüs
 │   └── solitude-launcher.in              # Template für bin/solitude
 ├── meson.build               # Build-System Konfiguration
@@ -43,6 +43,7 @@ solitude/
         ├── main.py           # App, Fenster und Klondike-Darstellung
         ├── game.py           # Spielmodell: Karten, Stapel, Austeilen
         ├── glide.py          # Gleit-Animation für Schwebekarten
+        ├── settings.py       # GSettings-Zugriff: Keys, Defaults, Laden
         └── card_widget.py    # Cairo-gezeichnete Spielkarten
 ├── tests/
 │   ├── helpers.py             # Gemeinsame Helfer für die Spielmechanik-Tests
@@ -136,7 +137,7 @@ Das Projekt wird in kleinen, nachvollziehbaren Iterationen entwickelt:
 4. **Iteration 4** ✅: Build-Grundlage – Meson setup/compile/install, Python-Paket + Launcher, Schema, Desktop-Eintrag
 5. **Iteration 5** ✅: Spielmodell (Stock, Waste, 4 Foundation, 7 Tableau) getrennt vom UI + klassisches Klondike-Startlayout
 6. **Iteration 6** ✅: Klondike-Spielmechanik per Drag & Drop (Ziehen, Ablegen, Aufdecken, Recycling) inkl. Gewinnbedingung
-7. **Iteration 7**: GSettings/Präferenzen-Dialog, danach Flatpak-Manifest
+7. **Iteration 7**: GSettings/Präferenzen-Dialog ✅ (Fenstergröße merken, Gleit-Animation, Rückfrage vor „Neu“; Flatpak-Manifest folgt als eigene Stufe)
 
 ## Wichtige Entscheidungen und Patterns
 

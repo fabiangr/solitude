@@ -1,0 +1,29 @@
+"""UI: Die Einstellung 'animate-moves' steuert die Gleit-Dauer live."""
+import unittest
+
+from ui_support import SETTINGS_AVAILABLE, UIDragTestCase  # noqa: E402
+from solitude.main import DROP_GLIDE_MS, MainWindow  # noqa: E402
+from solitude.settings import KEY_ANIMATE_MOVES  # noqa: E402
+
+
+@unittest.skipUnless(SETTINGS_AVAILABLE, "GSettings-Schema nicht verfügbar")
+class TestGlideAnimationSetting(UIDragTestCase):
+    def test_setting_controls_glide_duration_live(self):
+        settings_obj = self.win._settings
+        original = settings_obj.get_boolean(KEY_ANIMATE_MOVES)
+        window = MainWindow(self.app)  # frisches Fenster ohne Test-Override
+        try:
+            settings_obj.set_boolean(KEY_ANIMATE_MOVES, False)
+            self._pump(150)
+            self.assertEqual(window._glide_ms, 0)
+
+            settings_obj.set_boolean(KEY_ANIMATE_MOVES, True)
+            self._pump(150)
+            self.assertEqual(window._glide_ms, DROP_GLIDE_MS)
+        finally:
+            window.destroy()
+            settings_obj.set_boolean(KEY_ANIMATE_MOVES, original)  # zurücksetzen
+
+
+if __name__ == "__main__":
+    unittest.main()
