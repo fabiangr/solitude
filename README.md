@@ -35,12 +35,6 @@ solitude/
 │   ├── com.example.solitude.gschema.xml  # GSettings Schema (Nutzung ab Iteration 7)
 │   ├── com.example.solitude.desktop      # .desktop Datei für Menüs
 │   └── solitude-launcher.in              # Template für bin/solitude
-├── (interne Notizen)         # nicht öffentlich
-│   ├── activeContext.md
-│   ├── projectbrief.md
-│   ├── systemPatterns.md
-│   ├── techContext.md
-│   └── progress.md
 ├── meson.build               # Build-System Konfiguration
 └── src/
     └── solitude/

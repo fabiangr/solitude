@@ -11,3 +11,6 @@ venv/
 build/
 direnv/
 *.swp
+
+# Interne Projektdokumentation (nicht Teil der Veröffentlichung)
+memory-bank/
