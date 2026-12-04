@@ -226,7 +226,7 @@ class MainWindow(Gtk.Window):
         self._win_dialog_open = False
         self._win_dialog = None
         self._confirm_dialog = None  # Rückfrage vor „Neu“
-        self._preferences_window = None  # Präferenzen-Dialog (eine Instanz)
+        self._preferences_dialog = None  # Präferenzen-Dialog (eine Instanz)
         self._preference_rows: dict[str, Adw.SwitchRow] = {}
         self._layout_connected = False
         self.setup_ui()
@@ -431,17 +431,22 @@ class MainWindow(Gtk.Window):
         return False
 
     def show_preferences(self) -> None:
-        """Präferenzen-Dialog zeigen: Schalter an GSettings gebunden."""
-        if self._preferences_window is not None:
-            self._preferences_window.present()
+        """Präferenzen-Dialog zeigen: Schalter an GSettings gebunden.
+
+        Adw.PreferencesDialog (AdwDialog-basiert) statt des seit
+        libadwaita 1.6 veralteten Adw.PreferencesWindow: Er wird wie
+        ein Dialog über dem Hauptfenster präsentiert und ist immer modal.
+        """
+        if self._preferences_dialog is not None:
+            self._preferences_dialog.present(self)
             return
-        window = Adw.PreferencesWindow(modal=True)
-        window.set_transient_for(self)
-        window.set_search_enabled(False)
-        window.add(self._build_preferences_page())
-        window.connect("close-request", self._on_preferences_window_closed)
-        self._preferences_window = window
-        window.present()
+        dialog = Adw.PreferencesDialog()
+        dialog.set_search_enabled(False)
+        dialog.add(self._build_preferences_page())
+        # AdwDialog kennt kein close-request; "closed" feuert nach dem Schließen
+        dialog.connect("closed", self._on_preferences_dialog_closed)
+        self._preferences_dialog = dialog
+        dialog.present(self)
 
     def _build_preferences_page(self) -> Adw.PreferencesPage:
         """Seite 'Allgemein' mit den Verhaltens-Schaltern."""
@@ -481,10 +486,9 @@ class MainWindow(Gtk.Window):
         page.add(group)
         return page
 
-    def _on_preferences_window_closed(self, _window) -> bool:
-        """Präferenzen-Fenster schließt → Referenz lösen; Schließen zulassen."""
-        self._preferences_window = None
-        return False
+    def _on_preferences_dialog_closed(self, _dialog) -> None:
+        """Präferenzen-Dialog schließt → Referenz lösen."""
+        self._preferences_dialog = None
 
     # ------------------------------------------------------------------
     # Drag & Drop und Stock (mit Klondike-Regeln)

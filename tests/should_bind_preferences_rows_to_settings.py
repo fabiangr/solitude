@@ -13,8 +13,7 @@ from solitude.settings import KEY_ANIMATE_MOVES, KEY_CONFIRM_NEW_GAME  # noqa: E
 class TestPreferenceRowsBinding(UIDragTestCase):
     def test_switch_rows_follow_settings(self):
         settings_obj = self.win._settings
-        self.win.show_preferences()
-        self._pump(100)
+        self.win.show_preferences()  # synchron: Dialog und Zeilen existieren sofort
         rows = self.win._preference_rows
 
         self.assertEqual(
@@ -25,12 +24,11 @@ class TestPreferenceRowsBinding(UIDragTestCase):
             rows[KEY_CONFIRM_NEW_GAME].get_active(),
             settings_obj.get_boolean(KEY_CONFIRM_NEW_GAME),
         )
-        self.win._preferences_window.close()
+        self.win._preferences_dialog.close()
 
     def test_toggling_row_writes_to_settings(self):
         settings_obj = self.win._settings
-        self.win.show_preferences()
-        self._pump(100)
+        self.win.show_preferences()  # synchron: Dialog und Zeilen existieren sofort
         row = self.win._preference_rows[KEY_ANIMATE_MOVES]
         original = settings_obj.get_boolean(KEY_ANIMATE_MOVES)
 
@@ -43,7 +41,7 @@ class TestPreferenceRowsBinding(UIDragTestCase):
         self.assertTrue(await_gsettings(
             lambda: settings_obj.get_boolean(KEY_ANIMATE_MOVES) == original
         ))
-        self.win._preferences_window.close()
+        self.win._preferences_dialog.close()
 
 
 if __name__ == "__main__":
