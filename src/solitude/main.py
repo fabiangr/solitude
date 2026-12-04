@@ -130,9 +130,9 @@ class SolitudeApp(Adw.Application):
         about_dialog = Adw.AboutDialog()
         about_dialog.set_application_name(APP_NAME)
         about_dialog.set_version(APP_VERSION)
-        about_dialog.set_authors(["Your Name"])
+        about_dialog.set_authors(["Fabian Grote"])
         about_dialog.set_website("https://example.com")
-        about_dialog.set_website_label("Website")
+        about_dialog.set_website_label("https://github.com/fabiangr/solitude")
         about_dialog.present(self.props.active_window)
 
 
