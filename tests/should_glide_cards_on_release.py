@@ -6,10 +6,11 @@ ein Brett-Neuaufbau schließt das Gleiten sofort ab.
 """
 import unittest
 
-from ui_support import (
+from ui_support import (  # noqa: E402
     COLUMN_PITCH,
     TABLEAU_TOP,
     UIDragTestCase,
+    await_condition,
     card,
 )
 
@@ -44,9 +45,7 @@ class TestGlideOnRelease(UIDragTestCase):
             "Das Brett zeigt das A erst, wenn das Gleiten angekommen ist",
         )
 
-        self._pump(400)
-
-        self.assertIsNone(self.win._glide)
+        self.assertTrue(await_condition(lambda: self.win._glide is None))
         tableau_entries = [e for e in self.win._entries if e[3] is game.tableau[0]]
         self.assertEqual(len(tableau_entries), 1)  # jetzt: leerer Slot
         self.assertIsNone(tableau_entries[0][0].card)
@@ -70,9 +69,7 @@ class TestGlideOnRelease(UIDragTestCase):
             "Brett zeigt noch den Stand ohne die gezogene Karte",
         )
 
-        self._pump(400)
-
-        self.assertIsNone(self.win._glide)
+        self.assertTrue(await_condition(lambda: self.win._glide is None))
         self.assertEqual(
             [e for e in self.win._entries if e[3] is tableau[0]][0][0].card.rank,
             "8",
@@ -99,8 +96,7 @@ class TestGlideOnRelease(UIDragTestCase):
             "Das Brett zeigt das A erst, wenn das Gleiten angekommen ist",
         )
 
-        self._pump(400)
-        self.assertIsNone(self.win._glide)
+        self.assertTrue(await_condition(lambda: self.win._glide is None))
         self.assertTrue(game.tableau[0].is_empty())
         foundation = [
             e for e in self.win._entries if e[3] is game.foundations[0]

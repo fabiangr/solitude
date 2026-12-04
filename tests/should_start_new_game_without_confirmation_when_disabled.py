@@ -1,7 +1,11 @@
 """UI: Bei deaktivierter Rückfrage startet „Neu“ direkt ein neues Spiel."""
 import unittest
 
-from ui_support import SETTINGS_AVAILABLE, UIDragTestCase  # noqa: E402
+from ui_support import (  # noqa: E402
+    SETTINGS_AVAILABLE,
+    UIDragTestCase,
+    await_gsettings,
+)
 from solitude.settings import KEY_CONFIRM_NEW_GAME  # noqa: E402
 
 
@@ -10,7 +14,9 @@ class TestNewGameWithoutConfirmation(UIDragTestCase):
     def test_disabled_confirmation_starts_directly(self):
         settings_obj = self.win._settings
         settings_obj.set_boolean(KEY_CONFIRM_NEW_GAME, False)
-        self._pump(100)
+        self.assertTrue(await_gsettings(
+            lambda: settings_obj.get_boolean(KEY_CONFIRM_NEW_GAME) is False
+        ))
 
         self.win.confirm_new_game()
         self._pump(100)
@@ -21,6 +27,9 @@ class TestNewGameWithoutConfirmation(UIDragTestCase):
         self.assertEqual(len(self.win.game.stock), 24)
 
         settings_obj.set_boolean(KEY_CONFIRM_NEW_GAME, True)  # zurücksetzen
+        self.assertTrue(await_gsettings(
+            lambda: settings_obj.get_boolean(KEY_CONFIRM_NEW_GAME) is True
+        ))
 
 
 if __name__ == "__main__":

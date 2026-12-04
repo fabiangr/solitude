@@ -1,7 +1,11 @@
 """UI: Die Präferenzen-Schalter sind an GSettings gebunden."""
 import unittest
 
-from ui_support import SETTINGS_AVAILABLE, UIDragTestCase  # noqa: E402
+from ui_support import (  # noqa: E402
+    SETTINGS_AVAILABLE,
+    UIDragTestCase,
+    await_gsettings,
+)
 from solitude.settings import KEY_ANIMATE_MOVES, KEY_CONFIRM_NEW_GAME  # noqa: E402
 
 
@@ -31,12 +35,14 @@ class TestPreferenceRowsBinding(UIDragTestCase):
         original = settings_obj.get_boolean(KEY_ANIMATE_MOVES)
 
         row.set_active(not original)
-        self._pump(100)
-        self.assertEqual(settings_obj.get_boolean(KEY_ANIMATE_MOVES), not original)
+        self.assertTrue(await_gsettings(
+            lambda: settings_obj.get_boolean(KEY_ANIMATE_MOVES) == (not original)
+        ))
 
         row.set_active(original)  # Zustand zurücksetzen
-        self._pump(100)
-        self.assertEqual(settings_obj.get_boolean(KEY_ANIMATE_MOVES), original)
+        self.assertTrue(await_gsettings(
+            lambda: settings_obj.get_boolean(KEY_ANIMATE_MOVES) == original
+        ))
         self.win._preferences_window.close()
 
 

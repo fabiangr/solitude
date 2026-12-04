@@ -20,11 +20,13 @@ if _SRC not in sys.path:
 
 
 def _prepare_gsettings_env() -> None:
-    """Isoliert GSettings für die UI-Tests (eigenes Schema, Keyfile-Backend).
+    """Isoliert GSettings für die UI-Tests (eigenes Schema, Memory-Backend).
 
     Kompiliert das Schema in ein temporäres Verzeichnis und leitet die
-    GIO-Umgebungsvariablen dorthin (sowie das Konfigurationsverzeichnis
-    in ein Temp-Verzeichnis). Tests lesen und schreiben damit ihre
+    GIO-Umgebungsvariablen dorthin; als Backend dient das in-memory-
+    Backend (synchron, ohne Datei und ohne das Flush-/Monitor-Race des
+    Keyfile-Backends), das Konfigurationsverzeichnis zeigt zusätzlich
+    in ein Temp-Verzeichnis. Tests lesen und schreiben damit ihre
     eigenen Einstellungen — weder installiertes Schema noch die echte
     Nutzer-Konfiguration (dconf) werden berührt. Ohne
     glib-compile-schemas bleibt alles beim Standard: Tests, die
@@ -47,7 +49,7 @@ def _prepare_gsettings_env() -> None:
         atexit.register(shutil.rmtree, schema_dir, ignore_errors=True)
         atexit.register(shutil.rmtree, config_dir, ignore_errors=True)
         os.environ["GSETTINGS_SCHEMA_DIR"] = schema_dir
-        os.environ["GSETTINGS_BACKEND"] = "keyfile"
+        os.environ["GSETTINGS_BACKEND"] = "memory"
         os.environ["XDG_CONFIG_HOME"] = config_dir
 
 
@@ -59,7 +61,7 @@ gi.require_version("Gdk", "4.0")  # vor dem Gdk-Import (sonst PyGIWarning)
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Gdk, Gtk, GLib  # noqa: E402
+from gi.repository import Gdk, Gio, Gtk, GLib  # noqa: E402
 
 from helpers import card, clear_table  # noqa: E402
 from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
@@ -70,11 +72,45 @@ from solitude.settings import load_settings  # noqa: E402
 # Einstellungen testbar? (False ohne glib-compile-schemas bzw. Schema)
 SETTINGS_AVAILABLE = load_settings() is not None
 
+
+def await_gsettings(check, timeout_ms: int = 2000) -> bool:
+    """Pollt auf GSettings-Folgen; erzwingt vor jedem Prüflauf das Ausschreiben.
+
+    Das GSettings-Backend wendet Änderungen unter Last nicht synchron an —
+    Assertionen auf frisch geschriebene Werte warten daher kurz auf die
+    Anwendung (`Gio.Settings.sync()` schreibt Pending-Writes weg).
+    """
+    deadline = GLib.get_monotonic_time() + timeout_ms * 1000
+    while GLib.get_monotonic_time() < deadline:
+        Gio.Settings.sync()
+        if check():
+            return True
+        GLib.MainContext.default().iteration(False)
+        time.sleep(0.01)
+    return False
+
+
+def await_condition(check, timeout_ms: int = 2000) -> bool:
+    """Pollt, bis `check()` zutrifft (Main-Context iterieren, bis Timeout).
+
+    Für asynchron wirkende GTK-Phänomene im Test — z. B. das über die
+    Frame-Clock laufende Gleiten, dessen Ticks unter Last später kommen.
+    """
+    deadline = GLib.get_monotonic_time() + timeout_ms * 1000
+    while GLib.get_monotonic_time() < deadline:
+        if check():
+            return True
+        GLib.MainContext.default().iteration(False)
+        time.sleep(0.01)
+    return False
+
 # Re-Exports: Testfälle beziehen Konstanten und Helfer aus diesem Modul.
 __all__ = [
     "GTK_DISPLAY",
     "SETTINGS_AVAILABLE",
     "UIDragTestCase",
+    "await_condition",
+    "await_gsettings",
     "CARD_WIDTH",
     "CARD_HEIGHT",
     "COLUMN_PITCH",
@@ -181,3 +217,4 @@ class UIDragTestCase(unittest.TestCase):
         game.foundations[3].extend(card("♣", r) for r in Game.RANKS[:-1])
         game.tableau[0].add(card("♣", "K"))
         self._rebuild()
+
