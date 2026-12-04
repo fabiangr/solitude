@@ -88,9 +88,24 @@ class TestGlideOnRelease(UIDragTestCase):
 
         self.assertIs(game.foundations[0].top().rank, "A")
         self.assertIsNotNone(self.win._glide)
+        # Quelle geleert; das Ziel zeigt das A erst mit der Ankunft —
+        # sonst stünde die Karte doppelt: schwebend und bereits abgelegt
+        self.assertIsNone(
+            [e for e in self.win._entries if e[3] is game.tableau[0]][0][0].card,
+        )
+        self.assertFalse(
+            any(e[0].card is not None
+                for e in self.win._entries if e[3] is game.foundations[0]),
+            "Das Brett zeigt das A erst, wenn das Gleiten angekommen ist",
+        )
+
         self._pump(400)
         self.assertIsNone(self.win._glide)
         self.assertTrue(game.tableau[0].is_empty())
+        foundation = [
+            e for e in self.win._entries if e[3] is game.foundations[0]
+        ][-1]
+        self.assertEqual(foundation[0].card.rank, "A")
 
     def test_press_while_gliding_finishes_glide(self):
         game = self.win.game

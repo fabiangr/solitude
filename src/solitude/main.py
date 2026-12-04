@@ -604,7 +604,7 @@ class MainWindow(Gtk.Window):
         self._start_glide(
             ghost, old_px, old_py,
             round(position[0] * self._scale), round(position[1] * self._scale),
-            on_done=self._check_win,
+            on_done=self._finish_drop,
         )
         return True
 
