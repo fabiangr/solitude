@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- App-Icon solitude: Kartenfächer auf dem Kartentisch (GNOME-Stil) -->
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="#26a269"/>
+  <!-- Fächer, gedreht um die gemeinsame Unterkante (64, 96) -->
+  <!-- hintere Karte: verdeckte Rückseite -->
+  <g transform="rotate(-14 64 96)">
+    <rect x="42" y="30" width="44" height="62" rx="5" fill="#deddda"/>
+    <rect x="45" y="33" width="38" height="56" rx="3" fill="#a51d2d"/>
+  </g>
+  <!-- vordere Karte: offenes Pik-Ass -->
+  <g transform="rotate(12 64 96)">
+    <rect x="42" y="30" width="44" height="62" rx="5" fill="#deddda"/>
+    <rect x="45" y="33" width="38" height="56" rx="3" fill="#ffffff"/>
+    <!-- Pik-Blatt: Delle oben, Spitze unten -->
+    <path d="M 64 40 C 61 34 52 35 52 43 C 52 49 59 53 64 58 C 69 53 76 49 76 43 C 76 35 67 34 64 40 Z" fill="#241f31"/>
+    <!-- Pik-Stiel: geschwungen, im Blatt verankert -->
+    <path d="M 61.5 54 C 61.5 60 62.5 64 59 68 C 62.5 67 65.5 67 69 68 C 65.5 64 66.5 60 66.5 54 Z" fill="#241f31"/>
+  </g>
+</svg>

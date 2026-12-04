@@ -10,17 +10,19 @@ import math
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import gi
 
 gi.require_version('Gtk', '4.0')
+gi.require_version('Gdk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Adw, Gio  # noqa: E402  (require_version geht voraus)
+from gi.repository import Gdk, Gtk, Adw, Gio  # noqa: E402  (require_version geht voraus)
 
 # Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
-    from .app_info import APP_ID, APP_NAME, APP_VERSION
+    from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
     from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from .game import Card, Game, Pile, TableauPile, Waste
     from .glide import Glide
@@ -34,7 +36,7 @@ try:
         set_window_size,
     )
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
-    from app_info import APP_ID, APP_NAME, APP_VERSION
+    from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
     from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from game import Card, Game, Pile, TableauPile, Waste
     from glide import Glide
@@ -149,6 +151,7 @@ class SolitudeApp(Adw.Application):
             application_id=APP_ID,
             flags=Gio.ApplicationFlags.FLAGS_NONE,
         )
+        self._dev_icons_registered = False  # Dev-Icon-Pfad einmalig registrieren
         self.connect("activate", self.on_activate)
         self.connect("startup", self.on_startup)
 
@@ -169,10 +172,34 @@ class SolitudeApp(Adw.Application):
 
     def on_activate(self, _application) -> None:
         """Erzeugt das Hauptfenster (falls noch nicht vorhanden)."""
+        self._register_dev_icons()
         win = self.props.active_window
         if not win:
             win = MainWindow(application=self)
             win.present()
+
+    def _register_dev_icons(self) -> None:
+        """Direkter Skript-Start: App-Icon aus dem Checkout auffindbar machen.
+
+        Installiert liegt das Icon unter share/icons/hicolor; ohne Meson-
+        Installation kennt Gtk.IconTheme es nicht — der Info-Dialog bliebe
+        dann ohne Bild. Liegt data/icons im Projekt-Checkout, kommt der
+        Pfad einmalig in die Icon-Theme-Suche — eine Ergänzung wie beim
+        Schema-Fallback in settings.py, kein Ersatz für die Installation.
+        """
+        if self._dev_icons_registered:
+            return
+        self._dev_icons_registered = True
+        module_path = Path(__file__).resolve()
+        if module_path.parents[1].name != "src":
+            return  # installiertes Paket — Icon kommt aus der System-Quelle
+        icons_dir = module_path.parents[2] / "data" / "icons"
+        if not icons_dir.is_dir():
+            return
+        display = Gdk.Display.get_default()
+        if display is None:
+            return
+        Gtk.IconTheme.get_for_display(display).add_search_path(str(icons_dir))
 
     # ------------------------------------------------------------------
     # Action-Handler (Signatur: SimpleAction.activate → action, parameter)
@@ -189,14 +216,24 @@ class SolitudeApp(Adw.Application):
             self.props.active_window.show_preferences()
 
     def on_about_activate(self, _action, _parameter) -> None:
-        """Zeigt den About-Dialog."""
-        about_dialog = Adw.AboutDialog()
-        about_dialog.set_application_name(APP_NAME)
-        about_dialog.set_version(APP_VERSION)
-        about_dialog.set_authors(["Fabian Grote"])
-        about_dialog.set_website("https://example.com")
-        about_dialog.set_website_label("https://github.com/fabiangr/solitude")
-        about_dialog.present(self.props.active_window)
+        """Zeigt den Info-Dialog."""
+        self._build_about_dialog().present(self.props.active_window)
+
+    def _build_about_dialog(self) -> Adw.AboutDialog:
+        """Info-Dialog: App-Identität inklusive App-Icon, alles auf einer Seite.
+
+        Entwickler per developer-name — erscheint auf der Hauptseite unterm
+        Namen; set_developers würde stattdessen eine Mitwirkenden-Unterseite
+        erzeugen. Die Website erscheint ebenfalls auf der Hauptseite, solange
+        die Detailseite leer bleibt — deshalb hier bewusst kein add_link.
+        """
+        dialog = Adw.AboutDialog()
+        dialog.set_application_name(APP_NAME)
+        dialog.set_application_icon(APP_ID)
+        dialog.set_developer_name(APP_DEVELOPER)
+        dialog.set_version(APP_VERSION)
+        dialog.set_website(APP_WEBSITE)
+        return dialog
 
 
 class MainWindow(Gtk.Window):

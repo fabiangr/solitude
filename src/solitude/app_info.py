@@ -10,3 +10,5 @@ APP_ID (Konvention: <APP_ID>.gschema.xml / <APP_ID>.desktop).
 APP_ID = "com.example.solitude"
 APP_NAME = "solitude"
 APP_VERSION = "1.0.0"
+APP_DEVELOPER = "Fabian Grote"
+APP_WEBSITE = "https://github.com/fabiangr/solitude"

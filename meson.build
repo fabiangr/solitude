@@ -74,6 +74,12 @@ install_data(
   install_dir: join_paths(datadir, 'applications'),
 )
 
+# App-Icon (hicolor — wird vom Desktop-Eintrag und dem Info-Dialog genutzt)
+install_data(
+  'data/icons/hicolor/scalable/apps/com.example.solitude.svg',
+  install_dir: join_paths(datadir, 'icons', 'hicolor', 'scalable', 'apps'),
+)
+
 # Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige).
 # Jeder Testfall liegt in einer eigenen Datei tests/should_<beschreibung>.py
 # und wird vom parallelen Runner auf Worker-Prozesse verteilt. Neue should_*-
