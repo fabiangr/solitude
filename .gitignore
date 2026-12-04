@@ -4,13 +4,17 @@ __pycache__/
 *.pyo
 *.pyd
 *.egg-info/
-venv/
-.env/
 
-# Project specific
+# Virtuelle Umgebung und Tooling
+.venv/
+.ruff_cache/
+
+# Meson-Build-Verzeichnis
 build/
-direnv/
+
+# Editor-Artefakte
 *.swp
+.idea/
 
 # Interne Projektdokumentation (nicht Teil der Veröffentlichung)
 memory-bank/
