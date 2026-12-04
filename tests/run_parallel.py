@@ -7,7 +7,7 @@ Threads, weil jeder GTK-Worker seine eigene Anzeige-Verbindung braucht.
 Ausführen:
     python tests/run_parallel.py [-j ANZAHL]
 oder über Meson:
-    meson test -C builddir
+    meson test -C build
 """
 from __future__ import annotations
 

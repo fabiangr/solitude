@@ -84,12 +84,12 @@ Alternativ kann die Anwendung mit meson gebaut und installiert werden:
 
 ```bash
 # Bauen (Schema-Kompilierung läuft im post_install-Schritt)
-meson setup builddir
-meson compile -C builddir
+meson setup build
+meson compile -C build
 
 # Installieren, z. B. in die Nutzer-Umgebung:
-meson setup builddir --prefix=$HOME/.local
-meson install -C builddir
+meson setup build --prefix=$HOME/.local
+meson install -C build
 # … danach steht `solitude` in $HOME/.local/bin bereit
 ```
 
@@ -107,7 +107,7 @@ liegt in einer eigenen Datei `tests/should_<beschreibung>.py`:
 python tests/run_parallel.py
 
 # Oder über Meson (nutzt den parallelen Runner)
-meson test -C builddir
+meson test -C build
 
 # Sequentiell, falls gewünscht
 python -m unittest discover -s tests -p 'should_*.py'
