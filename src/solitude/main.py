@@ -48,7 +48,9 @@ DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
 DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
 DROP_GLIDE_MS = 500  # Dauer, in der Karten beim Loslassen zum Ziel gleiten
 
-MIN_WINDOW_WIDTH = 800  # Mindestfenstergröße (auch Default)
+# Mindestfenstergröße (auch Default): Darunter bleibt das Spiel nicht
+# spielbar. Größere Fenster skalieren das Brett per fit_scale mit.
+MIN_WINDOW_WIDTH = 800
 MIN_WINDOW_HEIGHT = 600
 
 # Response-IDs der Adwaita-Dialoge (Vertrag mit add_response/response-Signal)
@@ -59,9 +61,44 @@ WIN_RESPONSE_CLOSE = "close"
 
 # Grundriss des Bretts in Basisgröße — Grundlage der Brett-Skalierung:
 # 7 Spalten breit; vertikal die längste Säule der klassischen
-# Startverteilung (6 verdeckte + 1 offene Karte).
+# Startverteilung (6 verdeckte + 1 offene Karte). Der Grundriss ist
+# bewusst FIX: Säulen, die im Spiel weiterwachsen, stauchen den Versatz
+# ihrer offenen Karten (face_up_offset), statt den Maßstab zu ändern —
+# die Kartengröße hängt damit ausschließlich von der Fenstergröße ab.
 BOARD_DESIGN_WIDTH = 6 * COLUMN_PITCH + CARD_WIDTH
 BOARD_DESIGN_HEIGHT = TABLEAU_TOP + 6 * FACE_DOWN_OFFSET + FACE_UP_OFFSET + CARD_HEIGHT
+
+FIT_SLACK_PX = 1  # Rundungspuffer: gerundete Kartenränder bleiben im Bereich
+
+
+def fit_scale(
+        width: float, height: float, design_width: float, design_height: float
+) -> float:
+    """Größter Maßstab, der den Grundriss in den Bereich einpasst.
+
+    Min-Fit: limitierend ist die Richtung, in der relativ zum Grundriss
+    weniger Platz vorhanden ist (das Seitenverhältnis bleibt erhalten).
+    Der Rundungspuffer hält die auf ganze Pixel gerundeten Kartenkanten
+    innerhalb des Bereichs — sonst würde am Rand eine Kante abgeschnitten.
+    """
+    return min((width - FIT_SLACK_PX) / design_width,
+               (height - FIT_SLACK_PX) / design_height)
+
+
+def face_up_offset(open_count: int, face_down_count: int) -> float:
+    """Versatz offener Karten einer Tableau-Säule (Basis-Pixel).
+
+    Der Grundriss nimmt die längste Säule der Startverteilung auf (6
+    verdeckte + 1 offene Karte). Wächst eine Säule darüber hinaus,
+    stauchen sich ihre offenen Karten zusammen (mindestens 1 Pixel
+    Versatz), damit die Säule innerhalb des Grundrisses bleibt und nie
+    über den Fensterrand hinausragt.
+    """
+    if open_count <= 1:
+        return float(FACE_UP_OFFSET)
+    budget = (BOARD_DESIGN_HEIGHT - TABLEAU_TOP
+              - face_down_count * FACE_DOWN_OFFSET - CARD_HEIGHT)
+    return max(min(float(FACE_UP_OFFSET), budget / (open_count - 1)), 1.0)
 
 
 def _set_margins(widget: Gtk.Widget, margin: int) -> None:
@@ -80,7 +117,8 @@ class _DragState:
     pile: Pile
     cards: list[Card]
     base_x: int  # Basis-X im Brett-Grundriss
-    base_y: int  # Basis-Y im Brett-Grundriss
+    base_y: float  # Basis-Y im Brett-Grundriss
+    tail_offset: float  # Basis-Versatz der Folgekarten (gestauchte Säulen)
     last_px: int  # zuletzt zugewiesene Position (skaliert)
     last_py: int
 
@@ -141,13 +179,15 @@ class MainWindow(Gtk.Window):
 
     def __init__(self, application: Gtk.Application):
         super().__init__(application=application, title=APP_NAME)
+        # Mindestgröße erzwingen (darunter nicht spielbar); größere
+        # Fenster skalieren das Brett per fit_scale mit.
         self.set_default_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         self.set_size_request(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
 
         self.game = Game()  # mischt und teilt klassisch aus
         self._scale = 1.0  # aktueller Brett-Maßstab
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
-        self._entries: list[tuple[CardWidget, int, int, Pile]] = []
+        self._entries: list[tuple[CardWidget, int, float, Pile]] = []
         self._drag: _DragState | None = None
         self._glide_obj: Glide | None = None  # laufendes Gleiten zum Ziel
         self._glide_ms = DROP_GLIDE_MS  # Dauer des Gleitens (0 = sofort)
@@ -195,7 +235,12 @@ class MainWindow(Gtk.Window):
         return toolbar
 
     def _build_board(self) -> Gtk.ScrolledWindow:
-        """Spielfeld: Karten fest positioniert (Gtk.Fixed) im Scrollbereich."""
+        """Spielfeld: Karten fest positioniert (Gtk.Fixed) hinter Viewport.
+
+        Die EXTERNAL-Richtlinie zeichnet niemals Scrollbalken: Das Brett
+        wird per fit_scale stets in den sichtbaren Bereich eingepasst,
+        der Viewport clippt lediglich übergroße Zwischenzustände.
+        """
         self.board = Gtk.Fixed()
         # Drag & Drop: Gestur am Brett — Events auf Karten "bubbeln" hoch;
         # die Verkabelung überlebt so jeden Neuaufbau via refresh_ui()
@@ -207,10 +252,11 @@ class MainWindow(Gtk.Window):
         drag.connect("cancel", self._on_drag_cancel)
         self.board.add_controller(drag)
         game_area = Gtk.ScrolledWindow()
-        game_area.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        game_area.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
         game_area.set_child(self.board)
         game_area.set_vexpand(True)
         _set_margins(game_area, CONTROL_MARGINS)
+        self._viewport = game_area.get_child()  # Viewport: clippt Überlauf
         self.game_area = game_area
         return game_area
 
@@ -242,7 +288,7 @@ class MainWindow(Gtk.Window):
         self._entries.clear()
 
     def _place_card(
-            self, card: Card | None, x: int, y: int, pile: Pile
+            self, card: Card | None, x: int, y: float, pile: Pile
     ) -> None:
         """Setzt eine Karte (oder einen Leer-Platzhalter) für `pile` aufs Brett."""
         widget = CardWidget(card, face_up=card.face_up if card else True)
@@ -250,13 +296,17 @@ class MainWindow(Gtk.Window):
         self._entries.append((widget, x, y, pile))
 
     @staticmethod
-    def _iter_layout(game: Game) -> Iterator[tuple[Card | None, int, int, Pile]]:
+    def _iter_layout(game: Game) -> Iterator[tuple[Card | None, int, float, Pile]]:
         """Erzeugt (Karte|None, x, y, Stapel) für das Brett im Grundriss.
 
         Reihenfolge wie beim Zeichnen: obere Reihe (Stock, Waste, 4
         Foundations), darunter die 7 Spielsäulen mit überlappenden
         Karten. Grundlage für den Brett-Aufbau und die Zielposition
         des Gleitens.
+
+        Offene Karten einer Säule stauchen ihren Versatz, sobald die
+        Säule über die Startverteilung hinauswächst (face_up_offset) —
+        so bleibt jede Säule stets innerhalb des Brett-Grundrisses.
         """
         yield game.stock.top(), 0, 0, game.stock
         yield game.waste.top(), COLUMN_PITCH, 0, game.waste
@@ -264,20 +314,22 @@ class MainWindow(Gtk.Window):
             yield foundation.top(), (3 + index) * COLUMN_PITCH, 0, foundation
         for index, pile in enumerate(game.tableau):
             x = index * COLUMN_PITCH
-            y = TABLEAU_TOP
+            y: float = TABLEAU_TOP
             if pile.is_empty():
                 yield None, x, y, pile
                 continue
+            face_down = sum(1 for card in pile if not card.face_up)
+            open_pitch = face_up_offset(len(pile) - face_down, face_down)
             for card in pile:
                 yield card, x, y, pile
-                y += FACE_UP_OFFSET if card.face_up else FACE_DOWN_OFFSET
+                y += open_pitch if card.face_up else FACE_DOWN_OFFSET
 
     def _layout_board(self, game: Game) -> None:
         """Belegt das Brett anhand des Spielmodells neu."""
         for card, x, y, pile in self._iter_layout(game):
             self._place_card(card, x, y, pile)
 
-    def _card_layout_position(self, card: Card) -> tuple[int, int] | None:
+    def _card_layout_position(self, card: Card) -> tuple[int, float] | None:
         """Grundriss-Position einer Karte im aktuellen Spielmodell."""
         for entry_card, x, y, _pile in self._iter_layout(self.game):
             if entry_card is card:
@@ -355,13 +407,20 @@ class MainWindow(Gtk.Window):
 
         self._begin_drag(pile, cards, x, y)
 
-    def _begin_drag(self, pile: Pile, cards: list[Card], x: int, y: int) -> None:
+    def _begin_drag(self, pile: Pile, cards: list[Card], x: int, y: float) -> None:
         """Startet einen Drag: Karten aus dem Modell nehmen und schweben lassen.
 
         Karten sofort aus dem Modell nehmen: refresh_ui() zeigt an der
         Quelle dann die neue oberste Karte (bzw. den leeren Platz) und
         deckt verdeckte Tableau-Karten auf — nicht erst beim Ablegen.
         """
+        # Versatz der Folgekarten im Brett: gestauchte Säulen haben einen
+        # engeren Versatz als FACE_UP_OFFSET — die Schwebekarten sollen
+        # so aussehen wie die gefasste Folge und nicht auseinandergezogen
+        tail_offset = float(FACE_UP_OFFSET)
+        if len(cards) > 1:
+            face_down = sum(1 for card in pile if not card.face_up)
+            tail_offset = face_up_offset(len(pile) - face_down, face_down)
         self.game.remove_cards(pile, cards)
         self.refresh_ui()
         # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
@@ -371,11 +430,11 @@ class MainWindow(Gtk.Window):
         for index, seq_card in enumerate(cards):
             layer = CardWidget(seq_card, face_up=True)
             layer.set_scale(self._scale)
-            ghost.put(layer, 0, round(index * FACE_UP_OFFSET * self._scale))
+            ghost.put(layer, 0, round(index * tail_offset * self._scale))
         self.board.put(ghost, px, py)
         self._drag = _DragState(
             ghost=ghost, pile=pile, cards=cards, base_x=x, base_y=y,
-            last_px=px, last_py=py,
+            last_px=px, last_py=py, tail_offset=tail_offset,
         )
 
     def _on_drag_update(self, _gesture, offset_x: float, offset_y: float) -> None:
@@ -393,10 +452,23 @@ class MainWindow(Gtk.Window):
     def _drag_point(
             self, drag: _DragState, offset_x: float, offset_y: float
     ) -> tuple[int, int]:
-        """Schwebekarten-Position (skaliert) zum gegebenen Drag-Offset."""
+        """Schwebekarten-Position (skaliert), am Fensterrand geklemmt.
+
+        Die Schwebekarten bleiben vollständig im sichtbaren Bereich:
+        Wüchsen sie über den Rand hinaus, vergrößerte sich das Brett
+        (Gtk.Fixed) über das sichtbare Spielfeld hinaus — die Karten
+        „stoßen“ also am Fensterrand an.
+        """
+        card_w = round(CARD_WIDTH * self._scale)
+        card_h = round(CARD_HEIGHT * self._scale)
+        height = card_h + round(
+            (len(drag.cards) - 1) * drag.tail_offset * self._scale
+        )
+        px = round(drag.base_x * self._scale + offset_x)
+        py = round(drag.base_y * self._scale + offset_y)
         return (
-            round(drag.base_x * self._scale + offset_x),
-            round(drag.base_y * self._scale + offset_y),
+            min(max(px, 0), self._viewport.get_width() - card_w),
+            min(max(py, 0), self._viewport.get_height() - height),
         )
 
     def _on_drag_end(self, _gesture, offset_x: float, offset_y: float) -> None:
@@ -510,18 +582,21 @@ class MainWindow(Gtk.Window):
         )
         if target is None:
             return False
+        # Karte an der Quelle aus dem Modell nehmen; das Brett zeigt den
+        # neuen Quell-Stand sofort (wie beim Drag), das Ziel erst mit der
+        # Ankunft des Gleitens — sonst stünde die Karte doppelt da
         self.game.remove_cards(pile, cards)
+        self.refresh_ui()
         self.game.drop_cards(target, cards)
         # Aufdeckung der Quellsäule wie bei jedem erfolgreichen Ablegen
         self.game.reveal_tableau_top(pile)
-        self.refresh_ui()
         # Karte gleitet als Schwebekarte von ihrer alten Position zur
         # Foundation; der Gewinn-Dialog wartet auf die Ankunft
         old_px = round(wx * self._scale)
         old_py = round(wy * self._scale)
         position = self._card_layout_position(cards[0])
         if position is None:
-            self._check_win()
+            self._finish_drop()
             return True
         ghost = CardWidget(cards[0], face_up=True)
         ghost.set_scale(self._scale)
@@ -575,7 +650,7 @@ class MainWindow(Gtk.Window):
 
     def _entry_at(
             self, px: float, py: float
-    ) -> tuple[CardWidget, int, int, Pile] | None:
+    ) -> tuple[CardWidget, int, float, Pile] | None:
         """Oberstes Karten-Widget am Punkt (skalierte Board-Koordinaten)."""
         for widget, x, y, pile in reversed(self._entries):
             wx = round(x * self._scale)
@@ -602,7 +677,9 @@ class MainWindow(Gtk.Window):
         gw, gh = card_w, card_h
         if len(drag.cards) > 1:
             # Folgekarten ragen unterhalb des obersten Blatts heraus
-            gh += round((len(drag.cards) - 1) * FACE_UP_OFFSET * self._scale)
+            gh += round(
+                (len(drag.cards) - 1) * drag.tail_offset * self._scale
+            )
 
         # Sichtbar oberstes Blatt je Stapel: Die Einträge liegen in
         # Zeichnreihenfolge, also gewinnt der letzte Eintrag eines
@@ -645,16 +722,18 @@ class MainWindow(Gtk.Window):
     def _apply_scale(self, force: bool = False) -> None:
         """Berechnet den Brett-Maßstab und wendet ihn auf alle Karten an.
 
-        Der Maßstab streckt den Brett-Grundriss auf den verfügbaren
-        Spielfeldbereich; limitierend ist die Richtung, in der relativ
-        zum Grundriss weniger Platz vorhanden ist (min-Fit, das
-        Seitenverhältnis bleibt erhalten).
+        Der Maßstab streckt den Brett-Grundriss min-fit auf den
+        verfügbaren Spielfeldbereich (fit_scale); limitierend ist die
+        Richtung, in der relativ zum Grundriss weniger Platz vorhanden
+        ist — das Seitenverhältnis bleibt erhalten. Der Grundriss ist
+        fix (inkl. gestauchter Säulen): Die Kartengröße hängt damit
+        ausschließlich von der Fenstergröße ab.
         """
         width = self.game_area.get_width()  # Inhalt ohne Margins
         height = self.game_area.get_height()
         if width <= 0 or height <= 0:
             return  # vor dem ersten echten Layout-Pass
-        scale = min(width / BOARD_DESIGN_WIDTH, height / BOARD_DESIGN_HEIGHT)
+        scale = fit_scale(width, height, BOARD_DESIGN_WIDTH, BOARD_DESIGN_HEIGHT)
         if not force and abs(scale - self._scale) < 1e-3:
             return  # Maßstab unverändert
         self._scale = scale
