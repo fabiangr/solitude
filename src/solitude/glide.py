@@ -2,14 +2,16 @@
 """Gleit-Animation für Schwebekarten.
 
 Ein Glide bewegt ein Widget (die schwebende Karte bzw. Kartenfolge)
-per GTK-Frame-Callback mit Ease-out von einer Start- an eine
-Zielposition. Die Animationsmechanik (Frame-Zeiten, Easing,
+per GTK-Frame-Callback mit konstanter Geschwindigkeit von einer Start-
+an eine Zielposition — die Dauer ergibt sich aus der zurückzulegenden
+Entfernung. Die Animationsmechanik (Frame-Zeiten, Distanz-Rechnung,
 Callback-Lebenszyklus) liegt in dieser Klasse; das Fenster entscheidet
 nur noch, wann ein Gleiten startet, abgeschlossen oder abgebrochen wird.
 """
 
 from __future__ import annotations
 
+import math
 from typing import Callable
 
 import gi
@@ -30,17 +32,24 @@ class Glide:
             from_py: int,
             to_px: int,
             to_py: int,
-            duration_ms: int,
+            speed_px_s: float,
             on_done: Callable[[], None] | None = None,
     ) -> None:
-        """Bereitet das Gleiten von (from_px, from_py) nach (to_px, to_py) vor."""
+        """Bereitet das Gleiten von (from_px, from_py) nach (to_px, to_py) vor.
+
+        Die Dauer ergibt sich aus der zurückzulegenden Entfernung und der
+        Geschwindigkeit `speed_px_s` (Pixel je Sekunde) — kurze Wege sind
+        schneller, alle Karten gleiten gleich schnell.
+        """
         self.ghost = ghost
         self._board = board
         self._from_px = from_px
         self._from_py = from_py
         self._to_px = to_px
         self._to_py = to_py
-        self._duration_ms = duration_ms
+        distance = math.hypot(to_px - from_px, to_py - from_py)
+        self._duration_us = int(distance / speed_px_s * 1_000_000) \
+            if speed_px_s > 0 else 0
         self._on_done = on_done
         self._start_us = 0  # Frame-Zeit des ersten Ticks (0 = noch nicht gelaufen)
         self._tick_id = 0   # 0 = kein Tick-Callback registriert
@@ -54,13 +63,12 @@ class Glide:
     def start(self) -> None:
         """Startet das Gleiten als Frame-Animation.
 
-        Bei Dauer 0 oder zusammenfallenden Positionen wird stattdessen
-        synchron abgeschlossen (Abschluss-Aktion inklusive, ohne
-        Frame-Callback) — Tests nutzen das für ein deterministisches
-        Verhalten.
+        Bei Geschwindigkeit 0 oder zusammenfallenden Positionen (Dauer 0)
+        wird stattdessen synchron abgeschlossen (Abschluss-Aktion
+        inklusive, ohne Frame-Callback) — Tests nutzen das für ein
+        deterministisches Verhalten.
         """
-        if (self._from_px, self._from_py) == (self._to_px, self._to_py) \
-                or self._duration_ms <= 0:
+        if self._duration_us <= 0:
             self.finish()
             return
         self._tick_id = self._board.add_tick_callback(self._on_tick)
@@ -97,16 +105,15 @@ class Glide:
             self._tick_id = 0
 
     def _on_tick(self, _board, frame_clock) -> bool:
-        """Frame-Callback: bewegt die Schwebekarte mit Ease-out aufs Ziel."""
+        """Frame-Callback: bewegt die Schwebekarte linear aufs Ziel."""
         now = frame_clock.get_frame_time()
         if self._start_us == 0:
             self._start_us = now  # erste Frame-Zeit ist der Startpunkt
-        progress = (now - self._start_us) / max(self._duration_ms * 1000, 1)
+        progress = (now - self._start_us) / max(self._duration_us, 1)
         if progress >= 1.0:
             self.finish()
             return False  # Callback abmelden
-        eased = 1.0 - (1.0 - progress) ** 3  # ease-out: sanftes Ankommen
-        px = self._from_px + (self._to_px - self._from_px) * eased
-        py = self._from_py + (self._to_py - self._from_py) * eased
+        px = self._from_px + (self._to_px - self._from_px) * progress
+        py = self._from_py + (self._to_py - self._from_py) * progress
         self._board.move(self.ghost, round(px), round(py))
         return True

@@ -158,7 +158,7 @@ class UIDragTestCase(unittest.TestCase):
         self.win.refresh_ui()
         self._pump(100)
         # UI-Tests prüfen synchron: kein Gleiten nach dem Loslassen
-        self.win._glide_ms = 0
+        self.win._glide_speed = 0
 
     def tearDown(self):
         if self.win is not None:

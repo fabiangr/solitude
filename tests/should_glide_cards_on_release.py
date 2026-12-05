@@ -18,7 +18,7 @@ from ui_support import (  # noqa: E402
 class TestGlideOnRelease(UIDragTestCase):
     def setUp(self):
         super().setUp()
-        self.win._glide_ms = 150
+        self.win._glide_speed = 500  # moderat: Gleiten sichtbar, endet zügig
 
     def test_dropped_card_glides_to_target(self):
         game = self.win.game

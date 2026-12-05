@@ -55,7 +55,7 @@ CONTROL_MARGINS = 6  # Rand um Kopfzeile und Spielfeld
 STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
 DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
 DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
-DROP_GLIDE_MS = 500  # Dauer, in der Karten beim Loslassen zum Ziel gleiten
+DROP_GLIDE_SPEED_PX_S = 1500  # Geschwindigkeit, mit der Karten zum Ziel gleiten
 
 # Mindestfenstergröße (auch Default): Darunter bleibt das Spiel nicht
 # spielbar. Größere Fenster skalieren das Brett per fit_scale mit.
@@ -186,9 +186,10 @@ class MainWindow(Gtk.Window):
         self.game = Game()  # mischt und teilt klassisch aus
         self._drag: DragState | None = None
         self._glide_obj: Glide | None = None  # laufendes Gleiten zum Ziel
-        # Dauer des Gleitens (0 = sofort): Property liest live aus den
-        # Einstellungen; Tests setzen einen Override (siehe _glide_ms)
-        self._glide_ms_override: int | None = None
+        # Geschwindigkeit des Gleitens (0 = sofort): Property liest live
+        # aus den Einstellungen; Tests setzen einen Override (siehe
+        # _glide_speed)
+        self._glide_speed_override: int | None = None
         self._stock_pressed = False  # Druck auf den Nachziehstapel
         self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
         self._win_dialog_open = False
@@ -534,19 +535,19 @@ class MainWindow(Gtk.Window):
     # ------------------------------------------------------------------
 
     @property
-    def _glide_ms(self) -> int:
-        """Dauer des Gleitens (0 = sofort); Einstellung live gelesen.
+    def _glide_speed(self) -> int:
+        """Geschwindigkeit des Gleitens in Pixeln je Sekunde (0 = sofort).
 
         Tests setzen einen Override (0), um deterministisch synchron zu
         prüfen — Einstellungs-Änderungen überschreiben ihn nicht.
         """
-        if self._glide_ms_override is not None:
-            return self._glide_ms_override
-        return DROP_GLIDE_MS if self._prefs.animate_moves else 0
+        if self._glide_speed_override is not None:
+            return self._glide_speed_override
+        return DROP_GLIDE_SPEED_PX_S if self._prefs.animate_moves else 0
 
-    @_glide_ms.setter
-    def _glide_ms(self, value: int) -> None:
-        self._glide_ms_override = value
+    @_glide_speed.setter
+    def _glide_speed(self, value: int) -> None:
+        self._glide_speed_override = value
 
     @property
     def _glide(self) -> Glide | None:
@@ -566,14 +567,14 @@ class MainWindow(Gtk.Window):
     ) -> None:
         """Lässt eine Schwebekarte von (from_px, from_py) zum Ziel gleiten.
 
-        Mit `self._glide_ms == 0` oder zusammenfallenden Positionen endet
-        das Gleiten sofort (ohne Frame-Callback) — Tests nutzen das für
-        ein deterministisches, synchrones Verhalten.
+        Mit `self._glide_speed == 0` oder zusammenfallenden Positionen
+        endet das Gleiten sofort (ohne Frame-Callback) — Tests nutzen
+        das für ein deterministisches, synchrones Verhalten.
         """
         glide = Glide(
             self.board, ghost,
             from_px, from_py, to_px, to_py,
-            duration_ms=self._glide_ms,
+            speed_px_s=self._glide_speed,
             on_done=on_done,
         )
         self._glide_obj = glide
