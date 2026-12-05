@@ -32,8 +32,8 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 solitude/
 ├── .venv/                    # Python virtuelle Umgebung
 ├── data/                     # Installations- und Konfigurations-Dateien
-│   ├── com.example.solitude.gschema.xml  # GSettings Schema (Fenstergröße, Verhalten)
-│   ├── com.example.solitude.desktop      # .desktop Datei für Menüs
+│   ├── io.github.fabiangr.solitude.gschema.xml  # GSettings Schema (Fenstergröße, Verhalten)
+│   ├── io.github.fabiangr.solitude.desktop      # .desktop Datei für Menüs
 │   ├── icons/hicolor/scalable/apps/      # SVG-App-Icon (Desktop-Eintrag + Info-Dialog)
 │   └── solitude-launcher.in              # Template für bin/solitude
 ├── meson.build               # Build-System Konfiguration

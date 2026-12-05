@@ -6,5 +6,5 @@ Terminal=false
 Type=Application
 Categories=Game;Education;
 Keywords=Solitaire;GNOME;Card Game;
-Icon=com.example.solitude
+Icon=io.github.fabiangr.solitude
 StartupWMClass=solitude

@@ -5,7 +5,7 @@ Kapselt Schema-ID, Key-Namen und Fallback-Defaults an einer Stelle:
 `Preferences` bündelt den Zugriff — mit installiertem Schema liest und
 schreibt es Gio.Settings, ohne Schema (z. B. Skript-Start ohne
 Installation) gelten die hier definierten Defaults (müssen mit dem
-Schema in data/com.example.solitude.gschema.xml übereinstimmen).
+Schema in data/io.github.fabiangr.solitude.gschema.xml übereinstimmen).
 
 Für den direkten Skript-Start wird das Schema beim Modul-Import aus
 dem Projekt-Checkout bereitgestellt (_prepare_dev_schema), damit die

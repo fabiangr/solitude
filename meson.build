@@ -65,20 +65,20 @@ configure_file(
 
 # GSettings-Schema
 install_data(
-  'data/com.example.solitude.gschema.xml',
+  'data/io.github.fabiangr.solitude.gschema.xml',
   install_dir: join_paths(datadir, 'glib-2.0', 'schemas'),
 )
 gnome.post_install(glib_compile_schemas: true)
 
 # Desktop-Eintrag
 install_data(
-  'data/com.example.solitude.desktop',
+  'data/io.github.fabiangr.solitude.desktop',
   install_dir: join_paths(datadir, 'applications'),
 )
 
 # App-Icon (hicolor — wird vom Desktop-Eintrag und dem Info-Dialog genutzt)
 install_data(
-  'data/icons/hicolor/scalable/apps/com.example.solitude.svg',
+  'data/icons/hicolor/scalable/apps/io.github.fabiangr.solitude.svg',
   install_dir: join_paths(datadir, 'icons', 'hicolor', 'scalable', 'apps'),
 )
 

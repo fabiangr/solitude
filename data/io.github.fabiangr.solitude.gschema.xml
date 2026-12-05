@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="com.example.solitude" path="/com/example/solitude/">
+  <schema id="io.github.fabiangr.solitude" path="/io/github/fabiangr/solitude/">
     <key name="animate-moves" type="b">
       <default>true</default>
       <summary>Animate card movements</summary>
