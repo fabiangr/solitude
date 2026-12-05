@@ -60,6 +60,10 @@ meson test -C build                               # oder über Meson
 .venv/bin/ruff check src tests                    # Lint
 ```
 
+## Entstehung
+
+Gebaut mit [Cline](https://cline.bot) und [GLM-5.3-Flash](https://z.ai/blog/glm-5.3-flash).
+
 ## Lizenz
 
 Dieses Projekt ist unter der **GNU General Public License v3** lizenziert
