@@ -6,13 +6,13 @@ from ui_support import (  # noqa: E402
     UIDragTestCase,
     await_gsettings,
 )
-from solitude.settings import get_window_size, load_settings  # noqa: E402
+from solitude.settings import Preferences  # noqa: E402
 
 
 @unittest.skipUnless(SETTINGS_AVAILABLE, "GSettings-Schema nicht verfügbar")
 class TestSaveWindowSizeOnClose(UIDragTestCase):
     def test_closing_window_saves_current_size(self):
-        settings_obj = self.win._settings
+        prefs = self.win._prefs
         self.win.set_default_size(1024, 768)
         self._pump(150)
 
@@ -36,11 +36,11 @@ class TestSaveWindowSizeOnClose(UIDragTestCase):
             captured, msg="close-request wurde beim Schließen nicht ausgelöst"
         )
         self.assertTrue(
-            await_gsettings(lambda: get_window_size(settings_obj) == captured[0]),
+            await_gsettings(lambda: prefs.window_size == captured[0]),
             msg=(
-                f"Gespeicherte Größe {get_window_size(settings_obj)} "
-                f"statt {captured[0]}; frisches Settings-Objekt liest "
-                f"{get_window_size(load_settings())}"
+                f"Gespeicherte Größe {prefs.window_size} "
+                f"statt {captured[0]}; frisches Preferences-Objekt liest "
+                f"{Preferences.load().window_size}"
             ),
         )
 

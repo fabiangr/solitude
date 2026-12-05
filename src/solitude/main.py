@@ -28,13 +28,9 @@ try:
     from .game import Card, Game, Pile, TableauPile, Waste
     from .glide import Glide
     from .settings import (
-        DEFAULTS,
         KEY_ANIMATE_MOVES,
         KEY_CONFIRM_NEW_GAME,
-        get_boolean,
-        get_window_size,
-        load_settings,
-        set_window_size,
+        Preferences,
     )
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
@@ -44,13 +40,9 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from game import Card, Game, Pile, TableauPile, Waste
     from glide import Glide
     from settings import (
-        DEFAULTS,
         KEY_ANIMATE_MOVES,
         KEY_CONFIRM_NEW_GAME,
-        get_boolean,
-        get_window_size,
-        load_settings,
-        set_window_size,
+        Preferences,
     )
 
 # ---------------------------------------------------------------------------
@@ -186,10 +178,10 @@ class MainWindow(Gtk.Window):
         # Mindestgröße erzwingen (darunter nicht spielbar); größere
         # Fenster skalieren das Brett per fit_scale mit.
         self.set_size_request(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
-        # Einstellungen laden; gespeicherte Fenstergröße wiederherstellen
+        # Präferenzen laden; gespeicherte Fenstergröße wiederherstellen
         # (set_size_request hält zugleich das Minimum)
-        self._settings = load_settings()
-        self.set_default_size(*get_window_size(self._settings))
+        self._prefs = Preferences.load()
+        self.set_default_size(*self._prefs.window_size)
 
         self.game = Game()  # mischt und teilt klassisch aus
         self._drag: DragState | None = None
@@ -309,7 +301,7 @@ class MainWindow(Gtk.Window):
 
     def confirm_new_game(self) -> None:
         """Neue Partie: je Einstellung vorher nachfragen, sonst direkt starten."""
-        if not get_boolean(self._settings, KEY_CONFIRM_NEW_GAME):
+        if not self._prefs.confirm_new_game:
             self.new_game()
             return
         dialog = Adw.AlertDialog(
@@ -345,7 +337,7 @@ class MainWindow(Gtk.Window):
 
     def _on_close_request(self, _window) -> bool:
         """Fenstergröße sichern; Rückgabe False lässt das Schließen zu."""
-        set_window_size(self._settings, self.get_width(), self.get_height())
+        self._prefs.save_window_size(self.get_width(), self.get_height())
         return False
 
     def show_preferences(self) -> None:
@@ -376,22 +368,8 @@ class MainWindow(Gtk.Window):
             title="Rückfrage vor neuem Spiel",
             subtitle="Vor dem Verwerfen eines laufenden Spiels nachfragen",
         )
-        if self._settings is not None:
-            self._settings.bind(
-                KEY_ANIMATE_MOVES, row_animate, "active",
-                Gio.SettingsBindFlags.DEFAULT,
-            )
-            self._settings.bind(
-                KEY_CONFIRM_NEW_GAME, row_confirm, "active",
-                Gio.SettingsBindFlags.DEFAULT,
-            )
-        else:
-            # Ohne Schema (z. B. Skript-Start ohne Installation) wäre ein
-            # Schalter wirkungslos — deshalb deaktiviert mit Defaults.
-            row_animate.set_active(DEFAULTS[KEY_ANIMATE_MOVES])
-            row_confirm.set_active(DEFAULTS[KEY_CONFIRM_NEW_GAME])
-            row_animate.set_sensitive(False)
-            row_confirm.set_sensitive(False)
+        self._prefs.bind_switch(KEY_ANIMATE_MOVES, row_animate)
+        self._prefs.bind_switch(KEY_CONFIRM_NEW_GAME, row_confirm)
         self._preference_rows = {
             KEY_ANIMATE_MOVES: row_animate,
             KEY_CONFIRM_NEW_GAME: row_confirm,
@@ -564,7 +542,7 @@ class MainWindow(Gtk.Window):
         """
         if self._glide_ms_override is not None:
             return self._glide_ms_override
-        return DROP_GLIDE_MS if get_boolean(self._settings, KEY_ANIMATE_MOVES) else 0
+        return DROP_GLIDE_MS if self._prefs.animate_moves else 0
 
     @_glide_ms.setter
     def _glide_ms(self, value: int) -> None:

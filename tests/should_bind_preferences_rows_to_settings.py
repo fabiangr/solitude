@@ -12,7 +12,7 @@ from solitude.settings import KEY_ANIMATE_MOVES, KEY_CONFIRM_NEW_GAME  # noqa: E
 @unittest.skipUnless(SETTINGS_AVAILABLE, "GSettings-Schema nicht verfügbar")
 class TestPreferenceRowsBinding(UIDragTestCase):
     def test_switch_rows_follow_settings(self):
-        settings_obj = self.win._settings
+        settings_obj = self.win._prefs.settings
         self.win.show_preferences()  # synchron: Dialog und Zeilen existieren sofort
         rows = self.win._preference_rows
 
@@ -27,7 +27,7 @@ class TestPreferenceRowsBinding(UIDragTestCase):
         self.win._preferences_dialog.close()
 
     def test_toggling_row_writes_to_settings(self):
-        settings_obj = self.win._settings
+        settings_obj = self.win._prefs.settings
         self.win.show_preferences()  # synchron: Dialog und Zeilen existieren sofort
         row = self.win._preference_rows[KEY_ANIMATE_MOVES]
         original = settings_obj.get_boolean(KEY_ANIMATE_MOVES)

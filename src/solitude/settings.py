@@ -2,11 +2,10 @@
 """GSettings-Zugriff für solitude.
 
 Kapselt Schema-ID, Key-Namen und Fallback-Defaults an einer Stelle:
-`load_settings()` liefert ein Settings-Objekt, wenn das App-Schema mit
-allen bekannten Keys installiert ist — sonst None. Aufrufer nutzen in
-dem Fall die hier definierten Defaults (müssen mit dem Schema in
-data/com.example.solitude.gschema.xml übereinstimmen), damit auch der
-direkte Skript-Start ohne Meson-Install konsistent bleibt.
+`Preferences` bündelt den Zugriff — mit installiertem Schema liest und
+schreibt es Gio.Settings, ohne Schema (z. B. Skript-Start ohne
+Installation) gelten die hier definierten Defaults (müssen mit dem
+Schema in data/com.example.solitude.gschema.xml übereinstimmen).
 
 Für den direkten Skript-Start wird das Schema beim Modul-Import aus
 dem Projekt-Checkout bereitgestellt (_prepare_dev_schema), damit die
@@ -58,26 +57,66 @@ def load_settings() -> Gio.Settings | None:
     return Gio.Settings(schema_id=APP_ID)
 
 
-def get_boolean(settings: Gio.Settings | None, key: str) -> bool:
-    """Boolean-Einstellung lesen; ohne Settings gilt der Default."""
-    if settings is None:
-        return DEFAULTS[key]
-    return settings.get_boolean(key)
+class Preferences:
+    """Präferenzen: Gio.Settings-Zugriff mit Fallback-Defaults.
 
+    Null-Object über das Settings-Objekt: Ohne Schema liefern die
+    Lesezugriffe die Defaults und Schreibzugriffe geschehen nicht —
+    Aufrufer behandeln deshalb keinen None-Fall. `settings` bleibt für
+    Diagnose und Tests zugreifbar.
+    """
 
-def get_window_size(settings: Gio.Settings | None) -> tuple[int, int]:
-    """Fenstergröße lesen; ohne Settings gilt der Default."""
-    if settings is None:
-        return DEFAULTS[KEY_WINDOW_SIZE]
-    width, height = settings.get_value(KEY_WINDOW_SIZE).unpack()
-    return int(width), int(height)
+    def __init__(self, settings: Gio.Settings | None) -> None:
+        self.settings = settings
 
+    @classmethod
+    def load(cls) -> "Preferences":
+        """Präferenzen aus dem installierten Schema (oder Defaults)."""
+        return cls(load_settings())
 
-def set_window_size(settings: Gio.Settings | None, width: int, height: int) -> None:
-    """Fenstergröße sichern; ohne Settings geschieht nichts."""
-    if settings is None:
-        return
-    settings.set_value(KEY_WINDOW_SIZE, GLib.Variant("(ii)", (width, height)))
+    @property
+    def animate_moves(self) -> bool:
+        """Kartenbewegung animieren?"""
+        return self._boolean(KEY_ANIMATE_MOVES)
+
+    @property
+    def confirm_new_game(self) -> bool:
+        """Vor dem Start eines neuen Spiels nachfragen?"""
+        return self._boolean(KEY_CONFIRM_NEW_GAME)
+
+    def _boolean(self, key: str) -> bool:
+        """Boolean-Einstellung lesen; ohne Settings gilt der Default."""
+        if self.settings is None:
+            return DEFAULTS[key]
+        return self.settings.get_boolean(key)
+
+    @property
+    def window_size(self) -> tuple[int, int]:
+        """Gespeicherte Fenstergröße; ohne Settings gilt der Default."""
+        if self.settings is None:
+            return DEFAULTS[KEY_WINDOW_SIZE]
+        width, height = self.settings.get_value(KEY_WINDOW_SIZE).unpack()
+        return int(width), int(height)
+
+    def save_window_size(self, width: int, height: int) -> None:
+        """Fenstergröße sichern; ohne Settings geschieht nichts."""
+        if self.settings is None:
+            return
+        self.settings.set_value(
+            KEY_WINDOW_SIZE, GLib.Variant("(ii)", (width, height))
+        )
+
+    def bind_switch(self, key: str, row) -> None:
+        """Schalter an die Boolean-Einstellung binden.
+
+        Ohne Schema wäre der Schalter wirkungslos — deshalb
+        deaktiviert mit dem Default statt eines toten Bindings.
+        """
+        if self.settings is None:
+            row.set_active(bool(DEFAULTS[key]))
+            row.set_sensitive(False)
+            return
+        self.settings.bind(key, row, "active", Gio.SettingsBindFlags.DEFAULT)
 
 
 def _prepare_dev_schema() -> None:

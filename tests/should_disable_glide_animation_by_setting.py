@@ -13,7 +13,7 @@ from solitude.settings import KEY_ANIMATE_MOVES  # noqa: E402
 @unittest.skipUnless(SETTINGS_AVAILABLE, "GSettings-Schema nicht verfügbar")
 class TestGlideAnimationSetting(UIDragTestCase):
     def test_setting_controls_glide_duration_live(self):
-        settings_obj = self.win._settings
+        settings_obj = self.win._prefs.settings
         original = settings_obj.get_boolean(KEY_ANIMATE_MOVES)
         window = MainWindow(self.app)  # frisches Fenster ohne Test-Override
         try:

@@ -12,7 +12,7 @@ from solitude.settings import KEY_CONFIRM_NEW_GAME  # noqa: E402
 @unittest.skipUnless(SETTINGS_AVAILABLE, "GSettings-Schema nicht verfügbar")
 class TestNewGameWithoutConfirmation(UIDragTestCase):
     def test_disabled_confirmation_starts_directly(self):
-        settings_obj = self.win._settings
+        settings_obj = self.win._prefs.settings
         settings_obj.set_boolean(KEY_CONFIRM_NEW_GAME, False)
         self.assertTrue(await_gsettings(
             lambda: settings_obj.get_boolean(KEY_CONFIRM_NEW_GAME) is False
