@@ -22,7 +22,7 @@ from gi.repository import Gdk, Gtk, Adw, Gio  # noqa: E402  (require_version geh
 # Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
     from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-    from .board_layout import FACE_UP_OFFSET, face_up_offset, position_of
+    from .board_layout import FACE_UP_OFFSET, pile_offsets
     from .card_widget import CARD_HEIGHT, CARD_WIDTH
     from .board_view import BoardView, DragState
     from .game import Card, Game, Pile, TableauPile, Waste
@@ -34,7 +34,7 @@ try:
     )
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-    from board_layout import FACE_UP_OFFSET, face_up_offset, position_of
+    from board_layout import FACE_UP_OFFSET, pile_offsets
     from card_widget import CARD_HEIGHT, CARD_WIDTH
     from board_view import BoardView, DragState
     from game import Card, Game, Pile, TableauPile, Waste
@@ -289,12 +289,8 @@ class MainWindow(Gtk.Window):
             self._drag = None
         self.board.rebuild(self.game)
         self.board.rescale(
-            self.game_area.get_width(), self.game_area.get_height(), force=True
+            self._viewport.get_width(), self._viewport.get_height(), force=True
         )
-
-    def _card_layout_position(self, card: Card) -> tuple[int, float] | None:
-        """Grundriss-Position einer Karte im aktuellen Spielmodell."""
-        return position_of(self.game, card)
 
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler
@@ -438,7 +434,9 @@ class MainWindow(Gtk.Window):
         tail_offset = float(FACE_UP_OFFSET)
         if len(cards) > 1:
             face_down = sum(1 for card in pile if not card.face_up)
-            tail_offset = face_up_offset(len(pile) - face_down, face_down)
+            _, tail_offset = pile_offsets(
+                face_down, len(pile) - face_down, self.board.budget
+            )
         self.game.remove_cards(pile, cards)
         self.refresh_ui()
         # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
@@ -507,7 +505,7 @@ class MainWindow(Gtk.Window):
         self._drag = None
         # Das Brett zeigt den neuen Zustand erst, wenn die Schwebekarten
         # an ihrer neuen Position angekommen sind — sie gleiten dorthin
-        position = self._card_layout_position(drag.cards[0])
+        position = self.board.card_position(drag.cards[0])
         if position is None:
             self._finish_drop()
             return
@@ -623,7 +621,7 @@ class MainWindow(Gtk.Window):
         # Foundation; der Gewinn-Dialog wartet auf die Ankunft
         old_px = round(wx * self.board.scale)
         old_py = round(wy * self.board.scale)
-        position = self._card_layout_position(cards[0])
+        position = self.board.card_position(cards[0])
         if position is None:
             self._finish_drop()
             return True
@@ -689,7 +687,7 @@ class MainWindow(Gtk.Window):
 
     def _on_surface_layout(self, _surface, _width, _height) -> None:
         """Fensterlayout aktualisiert (z. B. nach Resize) → neu skalieren."""
-        self.board.rescale(self.game_area.get_width(), self.game_area.get_height())
+        self.board.rescale(self._viewport.get_width(), self._viewport.get_height())
 
 
 def main() -> int:

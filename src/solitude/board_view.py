@@ -26,8 +26,11 @@ try:
         BOARD_DESIGN_WIDTH,
         CARD_HEIGHT,
         CARD_WIDTH,
+        DESIGN_OFFSET_BUDGET,
         fit_scale,
         iter_positions,
+        offset_budget,
+        position_of,
     )
     from .card_widget import CardWidget
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
@@ -36,8 +39,11 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
         BOARD_DESIGN_WIDTH,
         CARD_HEIGHT,
         CARD_WIDTH,
+        DESIGN_OFFSET_BUDGET,
         fit_scale,
         iter_positions,
+        offset_budget,
+        position_of,
     )
     from card_widget import CardWidget
 
@@ -65,18 +71,30 @@ class BoardView(Gtk.Fixed):
     Die EXTERNAL-Richtlinie zeichnet niemals Scrollbalken: Das Brett
     wird per fit_scale stets in den sichtbaren Bereich eingepasst,
     der umgebende Viewport clippt lediglich übergroße Zwischenzustände.
+    Die Säulen-Versätze richten sich nach dem sichtbaren Bereich
+    (offset_budget): Jeder Resize berechnet Maßstab und Basispositionen
+    neu, ohne die Karten-Widgets zu verwerfen.
     """
 
     def __init__(self):
         super().__init__()
+        self._game: Game | None = None  # Positionsquelle der Einträge
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
         self._entries: list[tuple[CardWidget, int, float, Pile]] = []
         self._scale = 1.0  # aktueller Brett-Maßstab
+        # Offset-Budget der Säulen (Grundriss-Pixel); vor dem ersten
+        # Layout-Pass gilt das Budget des Grundrisses
+        self._budget = DESIGN_OFFSET_BUDGET
 
     @property
     def scale(self) -> float:
         """Aktueller Brett-Maßstab."""
         return self._scale
+
+    @property
+    def budget(self) -> float:
+        """Aktuelles Offset-Budget der Säulen (Grundriss-Pixel)."""
+        return self._budget
 
     @property
     def entries(self) -> list[tuple[CardWidget, int, float, Pile]]:
@@ -89,8 +107,9 @@ class BoardView(Gtk.Fixed):
 
     def rebuild(self, game: Game) -> None:
         """Baut das Brett anhand des Spielmodells vollständig neu auf."""
+        self._game = game
         self._clear()
-        for card, x, y, pile in iter_positions(game):
+        for card, x, y, pile in iter_positions(game, self._budget):
             self._place(card, x, y, pile)
 
     def _clear(self) -> None:
@@ -109,28 +128,68 @@ class BoardView(Gtk.Fixed):
         self._entries.append((widget, x, y, pile))
 
     def rescale(self, width: float, height: float, force: bool = False) -> None:
-        """Berechnet den Brett-Maßstab neu und wendet ihn auf alle Karten an.
+        """Berechnet Maßstab und Säulen-Versätze neu, wendet sie auf alle Karten an.
 
         Der Maßstab streckt den Brett-Grundriss min-fit auf den
-        verfügbaren Spielfeldbereich (fit_scale); limitierend ist die
-        Richtung, in der relativ zum Grundriss weniger Platz vorhanden
-        ist — das Seitenverhältnis bleibt erhalten. Der Grundriss ist
-        fix (inkl. gestauchter Säulen): Die Kartengröße hängt damit
-        ausschließlich von der Fenstergröße ab.
+        verfügbaren Spielfeldbereich (fit_scale) — die Kartengröße
+        hängt ausschließlich von der Fenstergröße ab. Die Basis-
+        positionen der Einträge werden anschließend aus dem Modell
+        neu bestimmt (_reposition), denn die Säulen-Versätze hängen am
+        offset_budget: Das Budget leitet sich aus der tatsächlich
+        sichtbaren Höhe ab — ein größeres Fenster entspannt gestauchte
+        Säulen, ein kleineres staucht sie, ohne dass Karten über den
+        Rand ragen.
         """
         if width <= 0 or height <= 0:
             return  # vor dem ersten echten Layout-Pass
         scale = fit_scale(width, height, BOARD_DESIGN_WIDTH, BOARD_DESIGN_HEIGHT)
-        if not force and abs(scale - self._scale) < 1e-3:
-            return  # Maßstab unverändert
+        if scale <= 0:
+            return  # entarteter Bereich: nichts Sinnvolles zu layouten
+        budget = offset_budget(height, scale)
+        if (not force and abs(scale - self._scale) < 1e-3
+                and abs(budget - self._budget) < 1e-3):
+            return  # Layout unverändert
         self._scale = scale
+        self._budget = budget
+        if self._game is not None:
+            self._reposition()
         for widget, x, y, _pile in self._entries:
             widget.set_scale(scale)
             self.move(widget, round(x * scale), round(y * scale))
 
+    def _reposition(self) -> None:
+        """Aktualisiert die Grundriss-Positionen der Einträge aus dem Modell.
+
+        Die Widgets bleiben bestehen (kein Neuaufbau), nur ihre
+        Basisposition wird neu bestimmt — die Versätze einer Säule
+        hängen am aktuellen Budget. Karten, die das (neue) Modell nicht
+        enthält — etwa schwebende Karten eines laufenden Gleitens —,
+        behalten ihre bisherige Position bis zum nächsten rebuild().
+        """
+        positions: dict[Card, tuple[int, float]] = {}
+        empty_slots: dict[Pile, tuple[int, float]] = {}
+        for card, x, y, pile in iter_positions(self._game, self._budget):
+            if card is None:
+                empty_slots[pile] = (x, y)
+            else:
+                positions[card] = (x, y)
+        for index, (widget, _x, _y, pile) in enumerate(self._entries):
+            if widget.card is not None:
+                new_pos = positions.get(widget.card)
+            else:
+                new_pos = empty_slots.get(pile)
+            if new_pos is not None:
+                self._entries[index] = (widget, new_pos[0], new_pos[1], pile)
+
     # ------------------------------------------------------------------
     # Räumliche Abfragen
     # ------------------------------------------------------------------
+
+    def card_position(self, card: Card) -> tuple[int, float] | None:
+        """Grundriss-Position einer Karte im angezeigten Spielzustand."""
+        if self._game is None:
+            return None
+        return position_of(self._game, self._budget, card)
 
     def entry_at(
             self, px: float, py: float
