@@ -8,7 +8,7 @@ Säulen in den festen Grundriss, damit nichts über den Fensterrand ragt.
 """
 import unittest
 
-from solitude.main import (
+from solitude.board_layout import (
     BOARD_DESIGN_HEIGHT,
     BOARD_DESIGN_WIDTH,
     CARD_HEIGHT,

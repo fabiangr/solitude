@@ -26,13 +26,15 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk  # noqa: E402  (gi.require_version geht voraus)
 import cairo  # noqa: E402
 
+try:
+    from .board_layout import CARD_HEIGHT, CARD_WIDTH
+except ImportError:  # direkter Skript-Start: python src/solitude/main.py
+    from board_layout import CARD_HEIGHT, CARD_WIDTH  # noqa: E402
+
 if TYPE_CHECKING:
     from .game import Card
 
 
-# Poker-Standardproportionen (Verhältnis 5:7)
-CARD_WIDTH = 70
-CARD_HEIGHT = 98
 CORNER_RADIUS = 6
 
 RED = (0.80, 0.05, 0.10)        # ♥ ♦

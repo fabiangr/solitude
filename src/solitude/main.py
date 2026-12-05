@@ -23,6 +23,15 @@ from gi.repository import Gdk, Gtk, Adw, Gio  # noqa: E402  (require_version geh
 # Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
     from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
+    from .board_layout import (
+        BOARD_DESIGN_HEIGHT,
+        BOARD_DESIGN_WIDTH,
+        FACE_UP_OFFSET,
+        face_up_offset,
+        fit_scale,
+        iter_positions,
+        position_of,
+    )
     from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from .game import Card, Game, Pile, TableauPile, Waste
     from .glide import Glide
@@ -37,6 +46,15 @@ try:
     )
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
+    from board_layout import (
+        BOARD_DESIGN_HEIGHT,
+        BOARD_DESIGN_WIDTH,
+        FACE_UP_OFFSET,
+        face_up_offset,
+        fit_scale,
+        iter_positions,
+        position_of,
+    )
     from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
     from game import Card, Game, Pile, TableauPile, Waste
     from glide import Glide
@@ -51,14 +69,8 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     )
 
 # ---------------------------------------------------------------------------
-# Spielfeld-Geometrie (klassisches Klondike-Layout)
+# Fenster-Chrome und Interaktions-Konstanten (Brett-Geometrie: board_layout)
 # ---------------------------------------------------------------------------
-
-COLUMN_GAP = 10  # horizontale Lücke zwischen Spalten
-COLUMN_PITCH = CARD_WIDTH + COLUMN_GAP  # Spaltenraster: Kartenbreite + Lücke
-TABLEAU_TOP = CARD_HEIGHT + 16  # Y-Position der 7 Spielsäulen
-FACE_DOWN_OFFSET = 12  # vertikaler Versatz verdeckter Karten
-FACE_UP_OFFSET = 24  # vertikaler Versatz offener Karten
 
 BOARD_MARGINS = 12  # Rand um das gesamte Layout
 CONTROL_MARGINS = 6  # Rand um Kopfzeile und Spielfeld
@@ -78,47 +90,6 @@ CONFIRM_RESPONSE_YES = "ja"
 CONFIRM_RESPONSE_NO = "nein"
 WIN_RESPONSE_NEW_GAME = "again"
 WIN_RESPONSE_CLOSE = "close"
-
-# Grundriss des Bretts in Basisgröße — Grundlage der Brett-Skalierung:
-# 7 Spalten breit; vertikal die längste Säule der klassischen
-# Startverteilung (6 verdeckte + 1 offene Karte). Der Grundriss ist
-# bewusst FIX: Säulen, die im Spiel weiterwachsen, stauchen den Versatz
-# ihrer offenen Karten (face_up_offset), statt den Maßstab zu ändern —
-# die Kartengröße hängt damit ausschließlich von der Fenstergröße ab.
-BOARD_DESIGN_WIDTH = 6 * COLUMN_PITCH + CARD_WIDTH
-BOARD_DESIGN_HEIGHT = TABLEAU_TOP + 6 * FACE_DOWN_OFFSET + FACE_UP_OFFSET + CARD_HEIGHT
-
-FIT_SLACK_PX = 1  # Rundungspuffer: gerundete Kartenränder bleiben im Bereich
-
-
-def fit_scale(
-        width: float, height: float, design_width: float, design_height: float
-) -> float:
-    """Größter Maßstab, der den Grundriss in den Bereich einpasst.
-
-    Min-Fit: limitierend ist die Richtung, in der relativ zum Grundriss
-    weniger Platz vorhanden ist (das Seitenverhältnis bleibt erhalten).
-    Der Rundungspuffer hält die auf ganze Pixel gerundeten Kartenkanten
-    innerhalb des Bereichs — sonst würde am Rand eine Kante abgeschnitten.
-    """
-    return min((width - FIT_SLACK_PX) / design_width,
-               (height - FIT_SLACK_PX) / design_height)
-
-
-def face_up_offset(open_count: int, face_down_count: int) -> float:
-    """Versatz offener Karten einer Tableau-Säule (Basis-Pixel).
-
-    Der Grundriss nimmt die längste Säule der Startverteilung auf (6
-    verdeckte + 1 offene Karte). Wächst eine Säule darüber hinaus,
-    stauchen sich ihre offenen Karten zusammen (mindestens 1 Pixel
-    Versatz), damit die Säule innerhalb des Grundrisses bleibt und nie
-    über den Fensterrand hinausragt.
-    """
-    if open_count <= 1:
-        return float(FACE_UP_OFFSET)
-    budget = (BOARD_DESIGN_HEIGHT - TABLEAU_TOP
-              - face_down_count * FACE_DOWN_OFFSET - CARD_HEIGHT)
-    return max(min(float(FACE_UP_OFFSET), budget / (open_count - 1)), 1.0)
 
 
 def _set_margins(widget: Gtk.Widget, margin: int) -> None:
@@ -385,30 +356,10 @@ class MainWindow(Gtk.Window):
     def _iter_layout(game: Game) -> Iterator[tuple[Card | None, int, float, Pile]]:
         """Erzeugt (Karte|None, x, y, Stapel) für das Brett im Grundriss.
 
-        Reihenfolge wie beim Zeichnen: obere Reihe (Stock, Waste, 4
-        Foundations), darunter die 7 Spielsäulen mit überlappenden
-        Karten. Grundlage für den Brett-Aufbau und die Zielposition
-        des Gleitens.
-
-        Offene Karten einer Säule stauchen ihren Versatz, sobald die
-        Säule über die Startverteilung hinauswächst (face_up_offset) —
-        so bleibt jede Säule stets innerhalb des Brett-Grundrisses.
+        Delegation an board_layout.iter_positions — die Geometrie liegt
+        außerhalb des Fensters; hier bleibt nur die Anwendungsstelle.
         """
-        yield game.stock.top(), 0, 0, game.stock
-        yield game.waste.top(), COLUMN_PITCH, 0, game.waste
-        for index, foundation in enumerate(game.foundations):
-            yield foundation.top(), (3 + index) * COLUMN_PITCH, 0, foundation
-        for index, pile in enumerate(game.tableau):
-            x = index * COLUMN_PITCH
-            y: float = TABLEAU_TOP
-            if pile.is_empty():
-                yield None, x, y, pile
-                continue
-            face_down = sum(1 for card in pile if not card.face_up)
-            open_pitch = face_up_offset(len(pile) - face_down, face_down)
-            for card in pile:
-                yield card, x, y, pile
-                y += open_pitch if card.face_up else FACE_DOWN_OFFSET
+        return iter_positions(game)
 
     def _layout_board(self, game: Game) -> None:
         """Belegt das Brett anhand des Spielmodells neu."""
@@ -417,10 +368,7 @@ class MainWindow(Gtk.Window):
 
     def _card_layout_position(self, card: Card) -> tuple[int, float] | None:
         """Grundriss-Position einer Karte im aktuellen Spielmodell."""
-        for entry_card, x, y, _pile in self._iter_layout(self.game):
-            if entry_card is card:
-                return x, y
-        return None
+        return position_of(self.game, card)
 
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler

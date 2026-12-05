@@ -41,6 +41,7 @@ py.install_sources(
   [
     'src/solitude/__init__.py',
     'src/solitude/app_info.py',
+    'src/solitude/board_layout.py',
     'src/solitude/main.py',
     'src/solitude/game.py',
     'src/solitude/glide.py',

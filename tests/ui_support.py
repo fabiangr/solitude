@@ -66,7 +66,8 @@ from gi.repository import Gdk, Gio, Gtk, GLib  # noqa: E402
 from helpers import card, clear_table  # noqa: E402
 from solitude.card_widget import CARD_WIDTH, CARD_HEIGHT  # noqa: E402
 from solitude.game import Game  # noqa: E402
-from solitude.main import MainWindow, COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
+from solitude.board_layout import COLUMN_PITCH, TABLEAU_TOP  # noqa: E402
+from solitude.main import MainWindow  # noqa: E402
 from solitude.settings import load_settings  # noqa: E402
 
 # Einstellungen testbar? (False ohne glib-compile-schemas bzw. Schema)
