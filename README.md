@@ -60,6 +60,12 @@ meson test -C build                               # oder über Meson
 .venv/bin/ruff check src tests                    # Lint
 ```
 
+## Entstehung
+
+Dieses Projekt wurde mit Unterstützung von [Cline](https://cline.bot) gebaut —
+einem KI-Coding-Agenten, der Code, Tests und Paketierung in kleinen
+Iterationen begleitet hat.
+
 ## Lizenz
 
 Dieses Projekt ist unter der **GNU General Public License v3** lizenziert
