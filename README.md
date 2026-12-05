@@ -12,9 +12,9 @@ Ein vollständiges Solitaire-Spiel, das native GNOME-HIG-(Human Interface Guidel
 - **Spielmechanik**: Klondike-Regeln mit TDD-Unit-Tests (tests/)
 - **GTK 4.0 Anwendung**: Fenster mit HeaderBar, „Neu"-Button (`Strg+N`), Primär-Menü (Einstellungen `Strg+Komma`, Info) und Karten-Feld
 - **Karten**: Cairo-gezeichnete Spielkarten (`CardWidget`) mit Rückseiten
-- **Spielmodell**: Stock, Waste, 4 Foundations, 7 Tableau getrennt vom UI (`game.py`, GTK-frei)
+- **Spielmodell**: Stock, Waste, 4 Foundations, 7 Tableau getrennt vom UI (`game.py`, GTK-frei); die Klondike-Zugregeln kennt jeder Stapeltyp selbst (Polymorphie), `Game` orchestriert nur
 - **Startlayout**: klassisches Klondike-Arrangement (oben Stock/Waste/Foundations, darunter 7 überlappende Spielsäulen)
-- **GSettings**: Fenstergröße, Gleit-Animation und Rückfrage vor „Neu“ werden persistiert; Präferenzen-Dialog im Primär-Menü
+- **GSettings**: Fenstergröße, Gleit-Animation und Rückfrage vor „Neu“ werden persistiert; Präferenzen-Dialog im Primär-Menü (`Preferences`-Objekt kapselt den Zugriff inkl. Fallback-Defaults)
 - **Meson.Build**: Setup, Compile und Install (destdir) laufen durch
 
 ## Technologiestack
@@ -34,16 +34,19 @@ solitude/
 ├── data/                     # Installations- und Konfigurations-Dateien
 │   ├── com.example.solitude.gschema.xml  # GSettings Schema (Fenstergröße, Verhalten)
 │   ├── com.example.solitude.desktop      # .desktop Datei für Menüs
+│   ├── icons/hicolor/scalable/apps/      # SVG-App-Icon (Desktop-Eintrag + Info-Dialog)
 │   └── solitude-launcher.in              # Template für bin/solitude
 ├── meson.build               # Build-System Konfiguration
 └── src/
     └── solitude/
         ├── __init__.py
         ├── app_info.py       # App-Identität (APP_ID, Name, Version — eine Quelle)
-        ├── main.py           # App, Fenster und Klondike-Darstellung
-        ├── game.py           # Spielmodell: Karten, Stapel, Austeilen
+        ├── board_layout.py   # Brett-Geometrie: Grundriss, Skalierung, Layout (GTK-frei)
+        ├── board_view.py     # Spielbrett-Widget: Einträge, Maßstab, Treffertest
+        ├── main.py           # App und Fenster: Eingaben, Zug-Orchestrierung, Dialoge
+        ├── game.py           # Spielmodell: Karten und Stapel mit ihren Zugregeln
         ├── glide.py          # Gleit-Animation für Schwebekarten
-        ├── settings.py       # GSettings-Zugriff: Keys, Defaults, Laden
+        ├── settings.py       # Preferences-Objekt: Keys, Defaults, GSettings-Zugriff
         └── card_widget.py    # Cairo-gezeichnete Spielkarten
 ├── tests/
 │   ├── helpers.py             # Gemeinsame Helfer für die Spielmechanik-Tests
