@@ -14,7 +14,7 @@ from gi.repository import Gtk  # noqa: E402  (ui_support lädt die Bindings)
 
 from ui_support import CARD_WIDTH, CARD_HEIGHT, UIDragTestCase, card  # noqa: E402
 from solitude.game import Game  # noqa: E402
-from solitude.main import (  # noqa: E402
+from solitude.board_layout import (  # noqa: E402
     BOARD_DESIGN_HEIGHT,
     BOARD_DESIGN_WIDTH,
     fit_scale,
@@ -34,8 +34,8 @@ class TestLongPilesStayInside(UIDragTestCase):
 
     def _assert_board_fits_visible_area(self):
         vp = self.win.game_area.get_child()
-        scale = self.win._scale
-        for widget, x, y, _pile in self.win._entries:
+        scale = self.win.board.scale
+        for widget, x, y, _pile in self.win.board.entries:
             self.assertLessEqual(
                 round(x * scale) + round(CARD_WIDTH * scale), vp.get_width(),
                 "Karte ragt rechts über den sichtbaren Bereich hinaus",
@@ -56,14 +56,14 @@ class TestLongPilesStayInside(UIDragTestCase):
         self._assert_board_fits_visible_area()
 
     def test_cards_keep_window_driven_scale(self):
-        before = self.win._scale
+        before = self.win.board.scale
         self._build_long_pile(face_down=6, open_count=13)
         # Maßstab unverändert: Nur die Fenstergröße bestimmt die Kartengröße
-        self.assertAlmostEqual(self.win._scale, before)
+        self.assertAlmostEqual(self.win.board.scale, before)
         width = self.win.game_area.get_width()
         height = self.win.game_area.get_height()
         self.assertAlmostEqual(
-            self.win._scale,
+            self.win.board.scale,
             fit_scale(width, height, BOARD_DESIGN_WIDTH,
                       BOARD_DESIGN_HEIGHT),
         )

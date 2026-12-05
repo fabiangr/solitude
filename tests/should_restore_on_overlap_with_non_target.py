@@ -14,8 +14,8 @@ class TestOverlapWithNonTargetPileRestores(UIDragTestCase):
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
         # ♠8 in den Waste schieben (dorthin wird nie abgelegt)
-        dx = COLUMN_PITCH * self.win._scale
-        dy = (40 - TABLEAU_TOP) * self.win._scale
+        dx = COLUMN_PITCH * self.win.board.scale
+        dy = (40 - TABLEAU_TOP) * self.win.board.scale
 
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_update(None, dx, dy)

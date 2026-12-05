@@ -11,7 +11,7 @@ class TestFaceDownCardNotDraggable(UIDragTestCase):
         tableau.extend([card("♣", "5", face_up=False), card("♥", "4")])
         self._rebuild()
 
-        entry = [e for e in self.win._entries if e[3] is tableau][0]
+        entry = [e for e in self.win.board.entries if e[3] is tableau][0]
         px, py = self._center(entry)
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_update(None, 50, 50)

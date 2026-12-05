@@ -25,8 +25,8 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
         drag = self.win._drag
         assert drag is not None
         vp = self.win.game_area.get_child()
-        card_w = round(CARD_WIDTH * self.win._scale)
-        card_h = round(CARD_HEIGHT * self.win._scale)
+        card_w = round(CARD_WIDTH * self.win.board.scale)
+        card_h = round(CARD_HEIGHT * self.win.board.scale)
         self.assertGreaterEqual(drag.last_px, 0)
         self.assertGreaterEqual(drag.last_py, 0)
         self.assertLessEqual(drag.last_px, vp.get_width() - card_w)
@@ -47,9 +47,9 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
         pile.add(card("♠", "A"))
         self._rebuild()
 
-        entry = [e for e in self.win._entries if e[3] is pile][0]
+        entry = [e for e in self.win.board.entries if e[3] is pile][0]
         _w, x, y, _p = entry
-        scale = self.win._scale
+        scale = self.win.board.scale
         # oberer, unverdeckter Streifen der untersten offenen Karte
         px = (x + CARD_WIDTH / 2) * scale
         py = (y + 2) * scale
@@ -60,8 +60,8 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
         assert drag is not None
         self.assertEqual(len(drag.cards), 3)
         vp = self.win.game_area.get_child()
-        card_h = round(CARD_HEIGHT * self.win._scale)
-        tail = round((len(drag.cards) - 1) * drag.tail_offset * self.win._scale)
+        card_h = round(CARD_HEIGHT * self.win.board.scale)
+        tail = round((len(drag.cards) - 1) * drag.tail_offset * self.win.board.scale)
         self.assertLessEqual(
             drag.last_py, vp.get_height() - card_h - tail,
             "Schwebekarten-Folge ragt unten über den sichtbaren Bereich",

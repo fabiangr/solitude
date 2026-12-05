@@ -8,8 +8,7 @@ in game.py. Das Fenster liest das Modell und rendert es per CardWidget
 
 import math
 import time
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
 
 import gi
@@ -23,16 +22,9 @@ from gi.repository import Gdk, Gtk, Adw, Gio  # noqa: E402  (require_version geh
 # Module: als installiertes Paket relativ, beim Skript-Start direkt
 try:
     from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-    from .board_layout import (
-        BOARD_DESIGN_HEIGHT,
-        BOARD_DESIGN_WIDTH,
-        FACE_UP_OFFSET,
-        face_up_offset,
-        fit_scale,
-        iter_positions,
-        position_of,
-    )
-    from .card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
+    from .board_layout import FACE_UP_OFFSET, face_up_offset, position_of
+    from .card_widget import CARD_HEIGHT, CARD_WIDTH
+    from .board_view import BoardView, DragState
     from .game import Card, Game, Pile, TableauPile, Waste
     from .glide import Glide
     from .settings import (
@@ -46,16 +38,9 @@ try:
     )
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-    from board_layout import (
-        BOARD_DESIGN_HEIGHT,
-        BOARD_DESIGN_WIDTH,
-        FACE_UP_OFFSET,
-        face_up_offset,
-        fit_scale,
-        iter_positions,
-        position_of,
-    )
-    from card_widget import CardWidget, CARD_HEIGHT, CARD_WIDTH
+    from board_layout import FACE_UP_OFFSET, face_up_offset, position_of
+    from card_widget import CARD_HEIGHT, CARD_WIDTH
+    from board_view import BoardView, DragState
     from game import Card, Game, Pile, TableauPile, Waste
     from glide import Glide
     from settings import (
@@ -98,20 +83,6 @@ def _set_margins(widget: Gtk.Widget, margin: int) -> None:
     widget.set_margin_bottom(margin)
     widget.set_margin_start(margin)
     widget.set_margin_end(margin)
-
-
-@dataclass
-class _DragState:
-    """Zustand eines laufenden Karten-Drags."""
-
-    ghost: Gtk.Fixed  # schwebende Kopie(n), folgt dem Cursor
-    pile: Pile
-    cards: list[Card]
-    base_x: int  # Basis-X im Brett-Grundriss
-    base_y: float  # Basis-Y im Brett-Grundriss
-    tail_offset: float  # Basis-Versatz der Folgekarten (gestauchte Säulen)
-    last_px: int  # zuletzt zugewiesene Position (skaliert)
-    last_py: int
 
 
 class SolitudeApp(Adw.Application):
@@ -221,10 +192,7 @@ class MainWindow(Gtk.Window):
         self.set_default_size(*get_window_size(self._settings))
 
         self.game = Game()  # mischt und teilt klassisch aus
-        self._scale = 1.0  # aktueller Brett-Maßstab
-        # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
-        self._entries: list[tuple[CardWidget, int, float, Pile]] = []
-        self._drag: _DragState | None = None
+        self._drag: DragState | None = None
         self._glide_obj: Glide | None = None  # laufendes Gleiten zum Ziel
         # Dauer des Gleitens (0 = sofort): Property liest live aus den
         # Einstellungen; Tests setzen einen Override (siehe _glide_ms)
@@ -292,13 +260,8 @@ class MainWindow(Gtk.Window):
         return menu_button
 
     def _build_board(self) -> Gtk.ScrolledWindow:
-        """Spielfeld: Karten fest positioniert (Gtk.Fixed) hinter Viewport.
-
-        Die EXTERNAL-Richtlinie zeichnet niemals Scrollbalken: Das Brett
-        wird per fit_scale stets in den sichtbaren Bereich eingepasst,
-        der Viewport clippt lediglich übergroße Zwischenzustände.
-        """
-        self.board = Gtk.Fixed()
+        """Spielfeld: BoardView hinter Viewport (clippt Überlauf)."""
+        self.board = BoardView()
         # Drag & Drop: Gestur am Brett — Events auf Karten "bubbeln" hoch;
         # die Verkabelung überlebt so jeden Neuaufbau via refresh_ui()
         drag = Gtk.GestureDrag()
@@ -331,40 +294,10 @@ class MainWindow(Gtk.Window):
             # laufenden Drag verwerfen: Schwebekarte entfernen
             self.board.remove(self._drag.ghost)
             self._drag = None
-        self._clear_board()
-        self._layout_board(self.game)
-        self._apply_scale(force=True)
-
-    def _clear_board(self) -> None:
-        """Entfernt alle Karten-Widgets (GTK 4: Kinder manuell iterieren)."""
-        child = self.board.get_first_child()
-        while child is not None:
-            next_child = child.get_next_sibling()
-            self.board.remove(child)
-            child = next_child
-        self._entries.clear()
-
-    def _place_card(
-            self, card: Card | None, x: int, y: float, pile: Pile
-    ) -> None:
-        """Setzt eine Karte (oder einen Leer-Platzhalter) für `pile` aufs Brett."""
-        widget = CardWidget(card, face_up=card.face_up if card else True)
-        self.board.put(widget, x, y)
-        self._entries.append((widget, x, y, pile))
-
-    @staticmethod
-    def _iter_layout(game: Game) -> Iterator[tuple[Card | None, int, float, Pile]]:
-        """Erzeugt (Karte|None, x, y, Stapel) für das Brett im Grundriss.
-
-        Delegation an board_layout.iter_positions — die Geometrie liegt
-        außerhalb des Fensters; hier bleibt nur die Anwendungsstelle.
-        """
-        return iter_positions(game)
-
-    def _layout_board(self, game: Game) -> None:
-        """Belegt das Brett anhand des Spielmodells neu."""
-        for card, x, y, pile in self._iter_layout(game):
-            self._place_card(card, x, y, pile)
+        self.board.rebuild(self.game)
+        self.board.rescale(
+            self.game_area.get_width(), self.game_area.get_height(), force=True
+        )
 
     def _card_layout_position(self, card: Card) -> tuple[int, float] | None:
         """Grundriss-Position einer Karte im aktuellen Spielmodell."""
@@ -493,7 +426,7 @@ class MainWindow(Gtk.Window):
         # befördern — passt sie nirgendwohin, startet ganz normal ein Drag
         if is_double and self._auto_move_to_foundation(start_x, start_y):
             return
-        hit = self._entry_at(start_x, start_y)
+        hit = self.board.entry_at(start_x, start_y)
         if hit is None:
             return
         _widget, x, y, pile = hit
@@ -530,15 +463,10 @@ class MainWindow(Gtk.Window):
         self.game.remove_cards(pile, cards)
         self.refresh_ui()
         # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
-        px = round(x * self._scale)
-        py = round(y * self._scale)
-        ghost = Gtk.Fixed()
-        for index, seq_card in enumerate(cards):
-            layer = CardWidget(seq_card, face_up=True)
-            layer.set_scale(self._scale)
-            ghost.put(layer, 0, round(index * tail_offset * self._scale))
-        self.board.put(ghost, px, py)
-        self._drag = _DragState(
+        px = round(x * self.board.scale)
+        py = round(y * self.board.scale)
+        ghost = self.board.show_drag_ghost(cards, px, py, tail_offset)
+        self._drag = DragState(
             ghost=ghost, pile=pile, cards=cards, base_x=x, base_y=y,
             last_px=px, last_py=py, tail_offset=tail_offset,
         )
@@ -556,7 +484,7 @@ class MainWindow(Gtk.Window):
         drag.last_py = py
 
     def _drag_point(
-            self, drag: _DragState, offset_x: float, offset_y: float
+            self, drag: DragState, offset_x: float, offset_y: float
     ) -> tuple[int, int]:
         """Schwebekarten-Position (skaliert), am Fensterrand geklemmt.
 
@@ -565,13 +493,13 @@ class MainWindow(Gtk.Window):
         (Gtk.Fixed) über das sichtbare Spielfeld hinaus — die Karten
         „stoßen“ also am Fensterrand an.
         """
-        card_w = round(CARD_WIDTH * self._scale)
-        card_h = round(CARD_HEIGHT * self._scale)
+        card_w = round(CARD_WIDTH * self.board.scale)
+        card_h = round(CARD_HEIGHT * self.board.scale)
         height = card_h + round(
-            (len(drag.cards) - 1) * drag.tail_offset * self._scale
+            (len(drag.cards) - 1) * drag.tail_offset * self.board.scale
         )
-        px = round(drag.base_x * self._scale + offset_x)
-        py = round(drag.base_y * self._scale + offset_y)
+        px = round(drag.base_x * self.board.scale + offset_x)
+        py = round(drag.base_y * self.board.scale + offset_y)
         return (
             min(max(px, 0), self._viewport.get_width() - card_w),
             min(max(py, 0), self._viewport.get_height() - height),
@@ -590,7 +518,7 @@ class MainWindow(Gtk.Window):
         # Maßgeblich ist die Endposition der Schwebekarte — die Karten
         # "hängen" optisch an dieser Position, nicht am Cursor
         drag.last_px, drag.last_py = self._drag_point(drag, offset_x, offset_y)
-        target = self._drop_target_pile(drag)
+        target = self.board.overlap_target(drag, self.game.can_drop)
         if target is not None and self.game.drop_cards(target, drag.cards):
             # Aufdeckung der Quellsäule erst jetzt: die Karten wurden
             # erfolgreich woanders abgelegt
@@ -607,7 +535,8 @@ class MainWindow(Gtk.Window):
         self._start_glide(
             drag.ghost,
             drag.last_px, drag.last_py,
-            round(position[0] * self._scale), round(position[1] * self._scale),
+            round(position[0] * self.board.scale),
+            round(position[1] * self.board.scale),
             on_done=self._finish_drop,
         )
 
@@ -686,7 +615,7 @@ class MainWindow(Gtk.Window):
         geschieht nichts und der Press fällt ins normale Drag-Verhalten
         zurück.
         """
-        hit = self._entry_at(x, y)
+        hit = self.board.entry_at(x, y)
         if hit is None:
             return False
         _widget, wx, wy, pile = hit
@@ -713,18 +642,17 @@ class MainWindow(Gtk.Window):
         self.game.reveal_tableau_top(pile)
         # Karte gleitet als Schwebekarte von ihrer alten Position zur
         # Foundation; der Gewinn-Dialog wartet auf die Ankunft
-        old_px = round(wx * self._scale)
-        old_py = round(wy * self._scale)
+        old_px = round(wx * self.board.scale)
+        old_py = round(wy * self.board.scale)
         position = self._card_layout_position(cards[0])
         if position is None:
             self._finish_drop()
             return True
-        ghost = CardWidget(cards[0], face_up=True)
-        ghost.set_scale(self._scale)
-        self.board.put(ghost, old_px, old_py)
+        ghost = self.board.show_drag_ghost(cards, old_px, old_py, tail_offset=0.0)
         self._start_glide(
             ghost, old_px, old_py,
-            round(position[0] * self._scale), round(position[1] * self._scale),
+            round(position[0] * self.board.scale),
+            round(position[1] * self.board.scale),
             on_done=self._finish_drop,
         )
         return True
@@ -769,62 +697,6 @@ class MainWindow(Gtk.Window):
         if response == WIN_RESPONSE_NEW_GAME:
             self.new_game()
 
-    def _entry_at(
-            self, px: float, py: float
-    ) -> tuple[CardWidget, int, float, Pile] | None:
-        """Oberstes Karten-Widget am Punkt (skalierte Board-Koordinaten)."""
-        for widget, x, y, pile in reversed(self._entries):
-            wx = round(x * self._scale)
-            wy = round(y * self._scale)
-            if (wx <= px < wx + round(CARD_WIDTH * self._scale)
-                    and wy <= py < wy + round(CARD_HEIGHT * self._scale)):
-                return widget, x, y, pile
-        return None
-
-    def _drop_target_pile(self, drag: _DragState) -> Pile | None:
-        """Stapel, den die schwebenden Karten am meisten überdecken.
-
-        Maßgeblich ist die optische Überlappung: Das Rechteck der
-        schwebenden Kartenfolge wird mit dem sichtbar obersten Blatt
-        jedes Stapels verglichen. Gewählt wird unter den regelkonformen
-        Zielen (`Game.can_drop`) der Stapel mit der größten Überlap-
-        pungsfläche — Karten landen so „magnetisch" auf dem Stapel, den
-        sie überdecken, unabhängig von der genauen Cursor-Position.
-        Der Quellstapel wird nie gewählt.
-        """
-        card_w = round(CARD_WIDTH * self._scale)
-        card_h = round(CARD_HEIGHT * self._scale)
-        gx, gy = drag.last_px, drag.last_py
-        gw, gh = card_w, card_h
-        if len(drag.cards) > 1:
-            # Folgekarten ragen unterhalb des obersten Blatts heraus
-            gh += round(
-                (len(drag.cards) - 1) * drag.tail_offset * self._scale
-            )
-
-        # Sichtbar oberstes Blatt je Stapel: Die Einträge liegen in
-        # Zeichnreihenfolge, also gewinnt der letzte Eintrag eines
-        # Stapels. Der Quellstapel scheidet aus.
-        top_positions: dict[Pile, tuple[int, int]] = {}
-        for _widget, x, y, pile in self._entries:
-            if pile is not drag.pile:
-                top_positions[pile] = (round(x * self._scale), round(y * self._scale))
-
-        best_pile: Pile | None = None
-        best_area = 0.0
-        for pile, (wx, wy) in top_positions.items():
-            if not self.game.can_drop(pile, drag.cards):
-                continue  # Stock/Waste und regelwidrige Ziele nie wählen
-            overlap_w = min(gx + gw, wx + card_w) - max(gx, wx)
-            overlap_h = min(gy + gh, wy + card_h) - max(gy, wy)
-            if overlap_w <= 0 or overlap_h <= 0:
-                continue
-            area = overlap_w * overlap_h
-            if area > best_area:
-                best_area = area
-                best_pile = pile
-        return best_pile
-
     # ------------------------------------------------------------------
     # Brett-Skalierung (Karten füllen das Fenster, skalieren mit)
     # ------------------------------------------------------------------
@@ -838,29 +710,7 @@ class MainWindow(Gtk.Window):
 
     def _on_surface_layout(self, _surface, _width, _height) -> None:
         """Fensterlayout aktualisiert (z. B. nach Resize) → neu skalieren."""
-        self._apply_scale()
-
-    def _apply_scale(self, force: bool = False) -> None:
-        """Berechnet den Brett-Maßstab und wendet ihn auf alle Karten an.
-
-        Der Maßstab streckt den Brett-Grundriss min-fit auf den
-        verfügbaren Spielfeldbereich (fit_scale); limitierend ist die
-        Richtung, in der relativ zum Grundriss weniger Platz vorhanden
-        ist — das Seitenverhältnis bleibt erhalten. Der Grundriss ist
-        fix (inkl. gestauchter Säulen): Die Kartengröße hängt damit
-        ausschließlich von der Fenstergröße ab.
-        """
-        width = self.game_area.get_width()  # Inhalt ohne Margins
-        height = self.game_area.get_height()
-        if width <= 0 or height <= 0:
-            return  # vor dem ersten echten Layout-Pass
-        scale = fit_scale(width, height, BOARD_DESIGN_WIDTH, BOARD_DESIGN_HEIGHT)
-        if not force and abs(scale - self._scale) < 1e-3:
-            return  # Maßstab unverändert
-        self._scale = scale
-        for widget, x, y, _pile in self._entries:
-            widget.set_scale(scale)
-            self.board.move(widget, round(x * scale), round(y * scale))
+        self.board.rescale(self.game_area.get_width(), self.game_area.get_height())
 
 
 def main() -> int:

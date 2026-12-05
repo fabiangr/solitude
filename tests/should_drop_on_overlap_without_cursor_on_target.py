@@ -14,10 +14,10 @@ class TestDropOnOverlapWithoutCursorOnTarget(UIDragTestCase):
         px, py = self._center(entry)
         # Schwebekarte ragt unten in den Foundation-Slot (3. Spalte);
         # der Cursor (Kartenmitte) bleibt zwischen den Stapelreihen
-        dx = 3 * COLUMN_PITCH * self.win._scale
-        dy = (60 - TABLEAU_TOP) * self.win._scale
+        dx = 3 * COLUMN_PITCH * self.win.board.scale
+        dy = (60 - TABLEAU_TOP) * self.win.board.scale
         self.assertIsNone(
-            self.win._entry_at(px + dx, py + dy),
+            self.win.board.entry_at(px + dx, py + dy),
             "Vorbedingung: Cursor liegt auf keinem Stapel",
         )
 

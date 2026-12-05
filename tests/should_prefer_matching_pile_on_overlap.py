@@ -12,9 +12,9 @@ class TestOverlapPrefersMatchingPile(UIDragTestCase):
 
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win._scale
-        dy = (80 - TABLEAU_TOP) * self.win._scale
-        hit = self.win._entry_at(px + dx, py + dy)
+        dx = 3 * COLUMN_PITCH * self.win.board.scale
+        dy = (80 - TABLEAU_TOP) * self.win.board.scale
+        hit = self.win.board.entry_at(px + dx, py + dy)
         assert hit is not None
         self.assertIs(
             hit[3], game.tableau[3],

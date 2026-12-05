@@ -27,8 +27,8 @@ class TestGlideOnRelease(UIDragTestCase):
 
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win._scale
-        dy = (60 - TABLEAU_TOP) * self.win._scale
+        dx = 3 * COLUMN_PITCH * self.win.board.scale
+        dy = (60 - TABLEAU_TOP) * self.win.board.scale
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_update(None, dx, dy)
         self.win._on_drag_end(None, dx, dy)
@@ -36,21 +36,21 @@ class TestGlideOnRelease(UIDragTestCase):
         # Modell sofort aktualisiert, Brett zeigt aber noch den Stand vor dem Drop
         self.assertIs(game.foundations[0].top().rank, "A")
         self.assertIsNotNone(self.win._glide, "Karten sollen gleiten")
-        tableau_entries = [e for e in self.win._entries if e[3] is game.tableau[0]]
+        tableau_entries = [e for e in self.win.board.entries if e[3] is game.tableau[0]]
         self.assertEqual(len(tableau_entries), 1)  # Quellsäule: leerer Slot
         self.assertIsNone(tableau_entries[0][0].card)
         self.assertFalse(
             any(e[0].card is not None
-                for e in self.win._entries if e[3] is game.foundations[0]),
+                for e in self.win.board.entries if e[3] is game.foundations[0]),
             "Das Brett zeigt das A erst, wenn das Gleiten angekommen ist",
         )
 
         self.assertTrue(await_condition(lambda: self.win._glide is None))
-        tableau_entries = [e for e in self.win._entries if e[3] is game.tableau[0]]
+        tableau_entries = [e for e in self.win.board.entries if e[3] is game.tableau[0]]
         self.assertEqual(len(tableau_entries), 1)  # jetzt: leerer Slot
         self.assertIsNone(tableau_entries[0][0].card)
         foundation = [
-            e for e in self.win._entries if e[3] is game.foundations[0]
+            e for e in self.win.board.entries if e[3] is game.foundations[0]
         ][-1]
         self.assertEqual(foundation[0].card.rank, "A")
 
@@ -65,13 +65,13 @@ class TestGlideOnRelease(UIDragTestCase):
         self.assertIs(tableau[0].top().rank, "8")  # Modell sofort
         self.assertIsNotNone(self.win._glide)
         self.assertIsNone(
-            [e for e in self.win._entries if e[3] is tableau[0]][0][0].card,
+            [e for e in self.win.board.entries if e[3] is tableau[0]][0][0].card,
             "Brett zeigt noch den Stand ohne die gezogene Karte",
         )
 
         self.assertTrue(await_condition(lambda: self.win._glide is None))
         self.assertEqual(
-            [e for e in self.win._entries if e[3] is tableau[0]][0][0].card.rank,
+            [e for e in self.win.board.entries if e[3] is tableau[0]][0][0].card.rank,
             "8",
             "Karte muss nach dem Gleiten im Brett sichtbar sein",
         )
@@ -88,18 +88,18 @@ class TestGlideOnRelease(UIDragTestCase):
         # Quelle geleert; das Ziel zeigt das A erst mit der Ankunft —
         # sonst stünde die Karte doppelt: schwebend und bereits abgelegt
         self.assertIsNone(
-            [e for e in self.win._entries if e[3] is game.tableau[0]][0][0].card,
+            [e for e in self.win.board.entries if e[3] is game.tableau[0]][0][0].card,
         )
         self.assertFalse(
             any(e[0].card is not None
-                for e in self.win._entries if e[3] is game.foundations[0]),
+                for e in self.win.board.entries if e[3] is game.foundations[0]),
             "Das Brett zeigt das A erst, wenn das Gleiten angekommen ist",
         )
 
         self.assertTrue(await_condition(lambda: self.win._glide is None))
         self.assertTrue(game.tableau[0].is_empty())
         foundation = [
-            e for e in self.win._entries if e[3] is game.foundations[0]
+            e for e in self.win.board.entries if e[3] is game.foundations[0]
         ][-1]
         self.assertEqual(foundation[0].card.rank, "A")
 
@@ -109,8 +109,8 @@ class TestGlideOnRelease(UIDragTestCase):
         self._rebuild()
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win._scale
-        dy = (60 - TABLEAU_TOP) * self.win._scale
+        dx = 3 * COLUMN_PITCH * self.win.board.scale
+        dy = (60 - TABLEAU_TOP) * self.win.board.scale
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_update(None, dx, dy)
         self.win._on_drag_end(None, dx, dy)
@@ -122,7 +122,7 @@ class TestGlideOnRelease(UIDragTestCase):
 
         self.assertIsNone(self.win._glide)
         self.assertIsNone(
-            [e for e in self.win._entries if e[3] is game.tableau[0]][0][0].card,
+            [e for e in self.win.board.entries if e[3] is game.tableau[0]][0][0].card,
             "Brett muss nach dem Abbruch konsistent neu aufgebaut sein",
         )
 
@@ -132,8 +132,8 @@ class TestGlideOnRelease(UIDragTestCase):
         self._rebuild()
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win._scale
-        dy = (60 - TABLEAU_TOP) * self.win._scale
+        dx = 3 * COLUMN_PITCH * self.win.board.scale
+        dy = (60 - TABLEAU_TOP) * self.win.board.scale
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_update(None, dx, dy)
         self.win._on_drag_end(None, dx, dy)
@@ -144,7 +144,7 @@ class TestGlideOnRelease(UIDragTestCase):
 
         self.assertIsNone(self.win._glide)
         self.assertIsNone(
-            [e for e in self.win._entries if e[3] is game.tableau[0]][0][0].card,
+            [e for e in self.win.board.entries if e[3] is game.tableau[0]][0][0].card,
         )
 
 

@@ -174,12 +174,12 @@ class UIDragTestCase(unittest.TestCase):
             time.sleep(0.01)
 
     def _top_entry(self, pile):
-        return [e for e in self.win._entries if e[3] is pile][-1]
+        return [e for e in self.win.board.entries if e[3] is pile][-1]
 
     def _center(self, entry):
         _w, x, y, _p = entry
-        return ((x + CARD_WIDTH / 2) * self.win._scale,
-                (y + CARD_HEIGHT / 2) * self.win._scale)
+        return ((x + CARD_WIDTH / 2) * self.win.board.scale,
+                (y + CARD_HEIGHT / 2) * self.win.board.scale)
 
     def _drag(self, pile, dx: float, dy: float) -> None:
         """Simuliert Greifen der obersten Karte und Loslassen mit Offset."""

@@ -20,10 +20,10 @@ class TestSequenceDragAndFlipSource(UIDragTestCase):
         self._rebuild()
 
         # Folgekarte ♠8 greifen → ganze Folge [♠8, ♥7, ♦6] zieht
-        entry = [e for e in self.win._entries if e[3] is tableau[0]][1]
-        px = (entry[1] + CARD_WIDTH / 2) * self.win._scale
+        entry = [e for e in self.win.board.entries if e[3] is tableau[0]][1]
+        px = (entry[1] + CARD_WIDTH / 2) * self.win.board.scale
         # freiliegende Oberkante treffen (nicht das verdeckende oberste Blatt)
-        py = (entry[2] + 6) * self.win._scale
+        py = (entry[2] + 6) * self.win.board.scale
         tx, ty = self._center(self._top_entry(tableau[1]))
         dx, dy = tx - px, ty - py
 

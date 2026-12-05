@@ -11,9 +11,9 @@ class TestDoubleClickOnBuriedCardDoesNothing(UIDragTestCase):
         self._rebuild()
 
         # freiliegende Oberkante von ♥3 treffen (♠2 verdeckt den Rest)
-        entry = [e for e in self.win._entries if e[3] is game.tableau[0]][0]
-        px = (entry[1] + CARD_WIDTH / 2) * self.win._scale
-        py = (entry[2] + 6) * self.win._scale
+        entry = [e for e in self.win.board.entries if e[3] is game.tableau[0]][0]
+        px = (entry[1] + CARD_WIDTH / 2) * self.win.board.scale
+        py = (entry[2] + 6) * self.win.board.scale
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_end(None, 0.0, 0.0)
         self.win._on_drag_begin(None, px, py)

@@ -19,8 +19,8 @@ class TestCardsScaleWithWindow(UIDragTestCase):
 
     def _assert_board_fits(self):
         vp = self._viewport()
-        scale = self.win._scale
-        for widget, x, y, _pile in self.win._entries:
+        scale = self.win.board.scale
+        for widget, x, y, _pile in self.win.board.entries:
             self.assertLessEqual(
                 round(x * scale) + round(CARD_WIDTH * scale), vp.get_width()
             )
@@ -30,26 +30,26 @@ class TestCardsScaleWithWindow(UIDragTestCase):
 
     def test_growing_window_grows_cards(self):
         vp = self._viewport()
-        before = (self.win._scale, vp.get_width(), vp.get_height())
+        before = (self.win.board.scale, vp.get_width(), vp.get_height())
         self.win.set_default_size(1400, 900)
         self._pump(250)
         if (vp.get_width(), vp.get_height()) == before[1:]:
             self.skipTest("Fenstergröße nicht programmierbar änderbar")
-        self.assertGreater(self.win._scale, before[0])
+        self.assertGreater(self.win.board.scale, before[0])
         self._assert_board_fits()
 
     def test_shrinking_window_shrinks_cards(self):
         vp = self._viewport()
-        before = (self.win._scale, vp.get_width(), vp.get_height())
+        before = (self.win.board.scale, vp.get_width(), vp.get_height())
         self.win.set_default_size(1400, 900)
         self._pump(250)
         if (vp.get_width(), vp.get_height()) == before[1:]:
             self.skipTest("Fenstergröße nicht programmierbar änderbar")
-        big = self.win._scale
+        big = self.win.board.scale
         # zurück auf die Mindestgröße: Karten schrumpfen wieder
         self.win.set_default_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         self._pump(250)
-        self.assertLess(self.win._scale, big)
+        self.assertLess(self.win.board.scale, big)
         self._assert_board_fits()
 
     def test_window_keeps_minimum_size(self):
