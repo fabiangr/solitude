@@ -175,4 +175,6 @@ Das Projekt wird in kleinen, nachvollziehbaren Iterationen entwickelt:
 
 ## Lizenz
 
-Dieses Projekt ist lizenzfrei als GNOME-Anwendung konzipiert.
+Dieses Projekt ist unter der **GNU General Public License v3** lizenziert
+(siehe [LICENSE](LICENSE)); das AppStream-Metainfo führt sie als
+`GPL-3.0-only`.

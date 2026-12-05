@@ -76,6 +76,12 @@ install_data(
   install_dir: join_paths(datadir, 'applications'),
 )
 
+# AppStream-Metainfo (Software-Center, Flathub)
+install_data(
+  'data/io.github.fabiangr.solitude.metainfo.xml',
+  install_dir: join_paths(datadir, 'metainfo'),
+)
+
 # App-Icon (hicolor — wird vom Desktop-Eintrag und dem Info-Dialog genutzt)
 install_data(
   'data/icons/hicolor/scalable/apps/io.github.fabiangr.solitude.svg',

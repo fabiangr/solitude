@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream-Metainfo für Software-Center und Flathub.
+     Gültigkeit: appstreamcli validate data/io.github.fabiangr.solitude.metainfo.xml -->
+<component type="desktop-application">
+  <id>io.github.fabiangr.solitude</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>solitude</name>
+  <summary>Klassisches Klondike-Solitaire für GNOME</summary>
+  <description>
+    <p>
+      solitude ist ein klassisches Klondike-Solitaire: Sieben Spielsäulen,
+      vier Zielstapel und ein Nachziehstapel mit Recycling. Karten werden per
+      Drag &amp; Drop regelkonform verschoben; ein Doppelklick befördert die
+      gefasste Karte direkt auf den passenden Zielstapel. Gewonnen ist, wer
+      alle 52 Karten auf die Zielstapel bringt.
+    </p>
+    <p>
+      Natives GNOME-Erlebnis auf Basis von GTK 4 und libadwaita: HIG-konforme
+      Dialoge, Tastenkürzel (Strg+N für ein neues Spiel, Strg+Komma für die
+      Einstellungen) und Karten, die sich der Fenstergröße anpassen. Die
+      Einstellungen (Fenstergröße, Kartenanimation, Rückfrage vor einem neuen
+      Spiel) werden über GSettings dauerhaft gespeichert.
+    </p>
+  </description>
+  <developer id="github.com/fabiangr">
+    <name>Fabian Grote</name>
+  </developer>
+  <launchable type="desktop-id">io.github.fabiangr.solitude.desktop</launchable>
+  <url type="homepage">https://github.com/fabiangr/solitude</url>
+  <url type="bugtracker">https://github.com/fabiangr/solitude/issues</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-05">
+      <description>
+        <p>Erste Version: spielbares Klondike mit Drag &amp; Drop,
+        Doppelklick-Auto-Move, Gleit-Animation, Einstellungen und
+        Flatpak-Vertrieb.</p>
+      </description>
+    </release>
+  </releases>
+  <provides>
+    <binary>solitude</binary>
+  </provides>
+</component>
