@@ -12,6 +12,10 @@ __pycache__/
 # Meson-Build-Verzeichnis
 build/
 
+# Flatpak-Build-Artefakte
+/.flatpak-builder/
+/flatpak-build/
+
 # Editor-Artefakte
 *.swp
 .idea/

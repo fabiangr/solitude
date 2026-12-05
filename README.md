@@ -101,6 +101,28 @@ Hinweis: Ohne devel-Pakete laufen die pkg-config-Checks in meson.build bewusst
 weich und geben nur einen Hinweis aus. Für vollständige Build-Checks:
 `sudo dnf install gtk4-devel libadwaita-devel glib2-devel`.
 
+### Flatpak
+
+Bauen, installieren und starten als Flatpak (Nutzer-Installation):
+
+```bash
+# Einmalig: Runtime und SDK (GNOME 51)
+flatpak install flathub org.gnome.Platform//51 org.gnome.Sdk//51
+
+# Bauen und installieren (aus dem Projektverzeichnis)
+flatpak-builder --user --install --force-clean flatpak-build io.github.fabiangr.solitude.yml
+
+# Starten
+flatpak run io.github.fabiangr.solitude
+```
+
+Das Manifest `io.github.fabiangr.solitude.yml` nutzt das lokale Verzeichnis
+als Quelle (Entwickler-Build); die Sandbox erhält nur Wayland/X11-Zugriff
+und GPU-Rendern (`finish-args`) — kein Netzwerk, keine Dateisystem-Zugriffe.
+Der Meson-`post_install`-Schritt kompiliert das GSettings-Schema direkt in
+die Flatpak-Instanz (`/app`), die Einstellungen funktionieren also in der
+Sandbox vollständig.
+
 ### Tests
 
 Die Spielmechanik ist TDD-getrieben mit Unit-Tests abgedeckt. Jeder Testfall

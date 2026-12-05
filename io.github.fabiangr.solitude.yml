@@ -1,0 +1,30 @@
+# Flatpak-Manifest für solitude (Iteration 7 Teil 2).
+#
+# Lokaler Build und Installation:
+#   flatpak-builder --user --install --force-clean flatpak-build io.github.fabiangr.solitude.yml
+# Start:
+#   flatpak run io.github.fabiangr.solitude
+#
+# Quelle ist das lokale Verzeichnis (Entwickler-Build). Für eine spätere
+# Flathub-Veröffentlichung wird die Quelle auf den Git-Checkout umgestellt.
+app-id: io.github.fabiangr.solitude
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: solitude
+
+finish-args:
+  # Wayland bevorzugt; X11 nur als Rückfall (fallback-x11)
+  - --socket=wayland
+  - --socket=fallback-x11
+  # X11-Shared-Memory (für fallback-x11) und GPU-Rendern (Cairo/GL)
+  - --share=ipc
+  - --device=dri
+
+modules:
+  - name: solitude
+    buildsystem: meson
+    builddir: true
+    sources:
+      - type: dir
+        path: .
