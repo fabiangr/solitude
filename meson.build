@@ -83,8 +83,10 @@ install_data(
 )
 
 # App-Icon (hicolor — wird vom Desktop-Eintrag und dem Info-Dialog genutzt)
+# plus symbolische Variante (HIG: kleine Größen und besondere Kontexte)
 install_data(
   'data/icons/hicolor/scalable/apps/io.github.fabiangr.solitude.svg',
+  'data/icons/hicolor/scalable/apps/io.github.fabiangr.solitude-symbolic.svg',
   install_dir: join_paths(datadir, 'icons', 'hicolor', 'scalable', 'apps'),
 )
 
