@@ -37,6 +37,11 @@ class Card:
         return f"{self.rank}{self.suit}"
 
     @property
+    def rank_index(self) -> int:
+        """Position des Rangs in RANKS (Ass = 0 … König = 12)."""
+        return RANKS.index(self.rank)
+
+    @property
     def color(self) -> str:
         """Farbe der Karte ('red' oder 'black'), abgeleitet aus dem Suit."""
         return "red" if self.suit in ("♥", "♦") else "black"
@@ -201,11 +206,6 @@ class Game:
     # Spielmechanik (Klondike, Einzelkarten-Ziehen)
     # ------------------------------------------------------------------
 
-    @classmethod
-    def _rank_index(cls, card: Card) -> int:
-        """Position des Kartenrangs in RANKS (Ass = 0 … König = 12)."""
-        return cls.RANKS.index(card.rank)
-
     def draw_from_stock(self) -> None:
         """Klick auf den Nachziehstapel: Karte offen auf den Waste legen.
 
@@ -274,7 +274,7 @@ class Game:
         top = pile.top()
         return (
             card.suit == top.suit
-            and self._rank_index(card) == self._rank_index(top) + 1
+            and card.rank_index == top.rank_index + 1
         )
 
     def _tableau_accepts(self, pile: Pile, cards: list[Card]) -> bool:
@@ -287,7 +287,7 @@ class Game:
         """Tableau-Schritt: `upper` um einen Rang niedriger als `lower`, Farbe wechselt."""
         return (
             upper.color != lower.color
-            and self._rank_index(upper) == self._rank_index(lower) - 1
+            and upper.rank_index == lower.rank_index - 1
         )
 
     def remove_cards(self, pile: Pile, cards: list[Card]) -> bool:
