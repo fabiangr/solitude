@@ -2,9 +2,11 @@
 """Spielmodell für solitude: Karten, Stapel und Klondike-Regeln.
 
 Reines Datenmodell ohne GTK-Bezug: Karten und Stapeltypen (Stock,
-Waste, Foundation, TableauPile), die klassische Klondike-Ausgangs-
-aufteilung und die Zugregeln (Ziehen, Ablegen, Aufdecken, Recycling).
-Das UI in main.py liest ausschließlich diesen Zustand.
+Waste, Foundation, TableauPile), die ihre Zugregeln selbst kennen —
+polymorph über take_sequence_from/can_accept —, dazu die klassische
+Klondike-Ausgangsaufteilung und die Zug-Orchestrierung in Game
+(Ziehen, Ablegen, Aufdecken, Recycling). Das UI in main.py liest
+ausschließlich diesen Zustand.
 """
 
 import random
@@ -136,21 +138,106 @@ class Pile:
         """Entfernt alle Karten vom Stapel."""
         self._cards.clear()
 
+    # ------------------------------------------------------------------
+    # Zugregeln (polymorph: jede Stapelart kennt ihre eigene)
+    # ------------------------------------------------------------------
+
+    def can_accept(self, cards: list[Card]) -> bool:
+        """Regelprüfung: Darf die Folge auf diesen Stapel? (Basis: nein.)"""
+        return False
+
+    def accept(self, cards: list[Card]) -> bool:
+        """Legt die Folge regelkonform ab; False, wenn unzulässig."""
+        if not self.can_accept(cards):
+            return False
+        self.extend(list(cards))
+        return True
+
+    def take_sequence_from(self, card: Card | None) -> list[Card]:
+        """Ziehbare Folge ab `card` (Basis: keine — z. B. verdeckter Stock)."""
+        return []
+
+    def reveal_top(self) -> None:
+        """Deckt die oberste Karte auf, falls erforderlich (Basis: nichts zu tun)."""
+
+    def remove_tail(self, cards: list[Card]) -> bool:
+        """Entfernt `cards`, wenn sie exakt am Stapelende liegen; sonst False."""
+        if list(self)[-len(cards):] != list(cards):
+            return False
+        self.take_last(len(cards))
+        return True
+
 
 class Stock(Pile):
     """Nachziehstapel: verbleibende, verdeckte Karten."""
 
 
-class Waste(Pile):
+class TopCardPile(Pile):
+    """Stapel, aus dem nur die offene oberste Karte entnommen werden kann."""
+
+    def take_sequence_from(self, card: Card | None) -> list[Card]:
+        """Oberste offene Karte — oder keine, wenn `card` sie nicht ist."""
+        if card is None or card is not self.top() or not card.face_up:
+            return []
+        return [card]
+
+
+class Waste(TopCardPile):
     """Ablagestapel: vom Stock gezogene Karten."""
 
 
-class Foundation(Pile):
+class Foundation(TopCardPile):
     """Zielstapel: Aufbau Ass → König."""
+
+    def can_accept(self, cards: list[Card]) -> bool:
+        """Foundation-Regel: Einzelkarte, Ass startet, sonst gleicher Suit aufsteigend."""
+        if len(cards) != 1:
+            return False
+        card = cards[0]
+        if self.is_empty():
+            return card.rank == "A"
+        top = self.top()
+        return card.suit == top.suit and card.rank_index == top.rank_index + 1
 
 
 class TableauPile(Pile):
     """Spielsäule: Folge aus verdeckten und offenen Karten."""
+
+    def can_accept(self, cards: list[Card]) -> bool:
+        """Tableau-Regel: König startet auf leerer Säule, sonst absteigend farbwechselnd."""
+        if not cards:
+            return False
+        if self.is_empty():
+            return cards[0].rank == "K"
+        return self._fits_on(self.top(), cards[0])
+
+    def take_sequence_from(self, card: Card | None) -> list[Card]:
+        """Offene Folge ab `card` bis zur Oberste — nur wenn sie der Regel entspricht."""
+        if card is None:
+            return []
+        cards = list(self)
+        if card not in cards:
+            return []
+        tail = cards[cards.index(card):]
+        if any(not c.face_up for c in tail):
+            return []
+        for lower, upper in zip(tail, tail[1:]):
+            if not self._fits_on(lower, upper):
+                return []
+        return tail
+
+    def reveal_top(self) -> None:
+        """Deckt die oberste Karte auf (nichts zu tun bei leerer Säule)."""
+        if not self.is_empty():
+            self.top().turn_face_up()
+
+    @staticmethod
+    def _fits_on(lower: Card, upper: Card) -> bool:
+        """Tableau-Schritt: `upper` um einen Rang niedriger als `lower`, Farbe wechselt."""
+        return (
+            upper.color != lower.color
+            and upper.rank_index == lower.rank_index - 1
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -227,68 +314,20 @@ class Game:
     def take_sequence(self, pile: Pile, card: Card | None) -> list[Card]:
         """Kartenfolge, die ab `card` (inkl.) von `pile` gezogen werden darf.
 
-        Leere Liste, wenn der Zug nicht erlaubt ist (verdeckte Karte,
-        Nicht-Oberste bei Waste/Foundation, Nachziehstapel). Bei einer
-        Tableau-Säule können mehrere offene Karten als Folge gezogen
-        werden — sie muss absteigend und farbwechselnd sein.
+        Die Einzelregeln kennt der Stapel selbst: Stock gibt nichts her,
+        Waste und Foundation nur die offene Oberste, das Tableau eine
+        absteigende, farbwechselnde offene Folge.
         """
-        if isinstance(pile, Stock) or pile.is_empty() or card is None:
-            return []
-        cards = list(pile)
-        if isinstance(pile, (Waste, Foundation)):
-            if card is not pile.top() or not card.face_up:
-                return []
-            return [card]
-        # Tableau: Teilfolge ab `card` bis zur Oberste
-        if card not in cards:
-            return []
-        tail = cards[cards.index(card):]
-        if any(not c.face_up for c in tail):
-            return []
-        for lower, upper in zip(tail, tail[1:]):
-            if not self._fits_on_tableau(lower, upper):
-                return []
-        return tail
+        return pile.take_sequence_from(card)
 
     def can_drop(self, pile: Pile, cards: list[Card]) -> bool:
         """Regelprüfung: Darf die Kartenfolge auf `pile` abgelegt werden?
 
-        Foundation: nur einzelne Karten, Ass startet, sonst gleiches
-        Symbol mit nächsthöherem Rang. Tableau: auf leerer Säule nur
-        König(e-Folge), sonst absteigend mit wechselnder Farbe. Auf
-        Stock und Waste wird grundsätzlich nicht abgelegt.
+        Die Einzelregeln kennt der Stapel selbst: Foundation nimmt
+        einzeln aufsteigend, Tableau absteigend farbwechselnd, Stock
+        und Waste grundsätzlich nichts.
         """
-        if not cards or isinstance(pile, (Stock, Waste)):
-            return False
-        if isinstance(pile, Foundation):
-            return self._foundation_accepts(pile, cards)
-        return self._tableau_accepts(pile, cards)
-
-    def _foundation_accepts(self, pile: Foundation, cards: list[Card]) -> bool:
-        """Foundation-Regel: Einzelkarte, Ass startet, sonst gleicher Suit aufsteigend."""
-        if len(cards) != 1:
-            return False
-        card = cards[0]
-        if pile.is_empty():
-            return card.rank == "A"
-        top = pile.top()
-        return (
-            card.suit == top.suit
-            and card.rank_index == top.rank_index + 1
-        )
-
-    def _tableau_accepts(self, pile: Pile, cards: list[Card]) -> bool:
-        """Tableau-Regel: König startet auf leerer Säule, sonst absteigend farbwechselnd."""
-        if pile.is_empty():
-            return cards[0].rank == "K"
-        return self._fits_on_tableau(pile.top(), cards[0])
-
-    def _fits_on_tableau(self, lower: Card, upper: Card) -> bool:
-        """Tableau-Schritt: `upper` um einen Rang niedriger als `lower`, Farbe wechselt."""
-        return (
-            upper.color != lower.color
-            and upper.rank_index == lower.rank_index - 1
-        )
+        return pile.can_accept(cards)
 
     def remove_cards(self, pile: Pile, cards: list[Card]) -> bool:
         """Entfernt die oberste Kartenfolge `cards` aus `pile`.
@@ -298,10 +337,7 @@ class Game:
         entnommenen Karten erfolgreich woanders abgelegt wurden.
         Fehlschlag, wenn `cards` nicht exakt am Stapelende liegt.
         """
-        if list(pile)[-len(cards):] != list(cards):
-            return False
-        pile.take_last(len(cards))
-        return True
+        return pile.remove_tail(cards)
 
     def reveal_tableau_top(self, pile: Pile) -> None:
         """Deckt die oberste Karte einer Tableau-Säule auf.
@@ -310,15 +346,11 @@ class Game:
         bei leeren Säulen, offener oberster Karte und Nicht-Tableau-
         Stapeln geschieht nichts.
         """
-        if isinstance(pile, TableauPile) and not pile.is_empty():
-            pile.top().turn_face_up()
+        pile.reveal_top()
 
     def drop_cards(self, pile: Pile, cards: list[Card]) -> bool:
         """Legt die Kartenfolge regelkonform auf `pile` ab."""
-        if not self.can_drop(pile, cards):
-            return False
-        pile.extend(list(cards))
-        return True
+        return pile.accept(cards)
 
     def restore_cards(self, pile: Pile, cards: list[Card]) -> None:
         """Legt einen abgebrochenen Drag unverändert zurück auf `pile`."""
