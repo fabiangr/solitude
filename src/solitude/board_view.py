@@ -18,7 +18,7 @@ import gi
 
 gi.require_version('Gtk', '4.0')
 
-from gi.repository import Gtk  # noqa: E402  (gi.require_version geht voraus)
+from gi.repository import Gdk, Gtk  # noqa: E402  (require_version geht voraus)
 
 try:
     from .board_layout import (
@@ -61,6 +61,20 @@ RANK_NAMES = {
     "J": "Bube",
     "10": "Zehn",
 }
+
+# Zeiger-Rückmeldung: Wo etwas passiert, zeigt der Cursor es an (HIG:
+# Interaktives muss als interaktiv erkennbar sein). Ein Cursor je Name,
+# geteilt von allen Karten.
+_cursors: dict[str, Gdk.Cursor] = {}
+
+
+def _cursor(name: str) -> Gdk.Cursor:
+    """Benannter Zeiger aus dem System-Theme (gecacht)."""
+    cursor = _cursors.get(name)
+    if cursor is None:
+        cursor = Gdk.Cursor.new_from_name(name, None)
+        _cursors[name] = cursor
+    return cursor
 
 
 @dataclass
@@ -167,7 +181,23 @@ class BoardView(Gtk.Fixed):
             label=self.entry_label(card, pile),
         )
         self.put(widget, x, y)
+        cursor = self._cursor_for(card, pile)
+        if cursor is not None:
+            widget.set_cursor(cursor)
         self._entries.append((widget, x, y, pile))
+
+    def _cursor_for(self, card: Card | None, pile: Pile) -> Gdk.Cursor | None:
+        """Zeiger für einen Eintrag: Nachziehstapel klickbar, Karten greifbar.
+
+        Karten sind nur greifbar, wenn sie offen liegen; verdeckte Karten und
+        fremde Plätze behalten den Standardzeiger. Der Nachziehstapel ist auch
+        als leerer Platz anklickbar (er dreht dann den Ablagestapel zurück).
+        """
+        if self._game is not None and pile is self._game.stock:
+            return _cursor("pointer")
+        if card is not None and card.face_up:
+            return _cursor("grab")
+        return None
 
     def entry_label(self, card: Card | None, pile: Pile) -> str:
         """Beschriftung eines Brett-Eintrags für Sprachausgabe.
