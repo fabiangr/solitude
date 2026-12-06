@@ -224,6 +224,9 @@ class MainWindow(Gtk.Window):
         self._preferences_dialog = None  # Präferenzen-Dialog (eine Instanz)
         self._preference_rows: dict[str, Adw.SwitchRow] = {}
         self._layout_connected = False
+        # System-Theme: Hell/Dunkel-Wechsel zieht Palette und CSS nach
+        self._style_manager = Adw.StyleManager.get_default()
+        self._style_manager.connect("notify::dark", self._on_theme_changed)
         self.setup_ui()
         self.refresh_ui()
         # Fenster-Größenänderungen → Karten mit skalieren: das layout-
@@ -330,6 +333,16 @@ class MainWindow(Gtk.Window):
         self.board.rescale(
             self._viewport.get_width(), self._viewport.get_height(), force=True
         )
+
+    def _on_theme_changed(self, *_args) -> None:
+        """System-Theme gewechselt: CSS der Bühne und Kartenpalette nachziehen.
+
+        Die Karten bleiben Papier; nur Bühne, leere Plätze und Kartenrücken
+        wechseln — ein Neuaufbau des Bretts ist dafür nicht nötig.
+        """
+        self._dark = self._style_manager.get_dark()
+        design_css_provider(self._dark)
+        self.board.set_palette(design.palette_for_dark(self._dark))
 
     # ------------------------------------------------------------------
     # Öffentliche API / Signal-Handler
