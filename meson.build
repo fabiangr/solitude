@@ -48,6 +48,7 @@ py.install_sources(
     'src/solitude/glide.py',
     'src/solitude/settings.py',
     'src/solitude/card_widget.py',
+    'src/solitude/design.py',
   ],
   subdir: 'solitude',
 )
