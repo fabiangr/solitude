@@ -8,6 +8,32 @@ auf den passenden Zielstapel befördern. Neues Spiel mit `Strg+N`,
 Einstellungen mit `Strg+Komma`. Fenstergröße, Kartenanimation und die
 Rückfrage vor einem neuen Spiel werden dauerhaft gespeichert.
 
+## Gestaltung
+
+Das Erscheinungsbild folgt einem ruhigen „Bühne und Objekt“-Prinzip: Die
+Fenster-Chrome bleibt libadwaita-Standard (HeaderBar, Menüs, Dialoge), das
+Spielfeld ist eine eigene, abgerundete Fläche, und die Karten bleiben Papier.
+Alle Farben, Radien und Linien stehen in `src/solitude/design.py` — eine
+Quelle für Karten, Bühne und CSS.
+
+Die Farben stammen aus dem frei zugänglichen Archiv von
+[colorcombinations.org](https://colorcombinations.org/) (Sanzo Wadas
+*Dictionary of Color Combinations*, 1933):
+
+| Rolle | Palette | Farbe |
+| --- | --- | --- |
+| Bühne hell | [Celadon & Unbleached](https://colorcombinations.org/palettes/seiji-kinari/) | `#6B857A` Celadon, vertieft |
+| Bühne dunkel | – | `#28362F` Pine |
+| Karten | Celadon & Unbleached | `#F3EBDA` Unbleached |
+| Herz und Karo | [Crimson & Navy](https://colorcombinations.org/palettes/kurenai-kon/) | `#9A2A2A` Crimson |
+| Pik und Kreuz | Crimson & Navy | `#2B2B2B` Sumi |
+| Akzent | [Pale Blue & Vermillion](https://colorcombinations.org/palettes/asagi-shu/) | `#D8453A` Vermillion |
+
+Hell/Dunkel folgt dem System-Theme (`Adw.StyleManager`, live). Karten bleiben in
+beiden Varianten Papier — nur Bühne, leere Plätze und Kartenrücken wechseln. Die
+Kontraste sind per Test abgesichert (Suits ≥ 4.5:1, Karte zu Bühne ≥ 3:1 nach
+WCAG 2.2), Karten und Plätze tragen deutsche Beschriftungen für Screenreader.
+
 ## Installation & Start
 
 ### Voraussetzungen
