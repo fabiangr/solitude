@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Cairo-gezeichnetes Karten-Widget für solitude.
 
-Zeichnet einzelne Spielkarten in Poker-Proportionen: weiße Fläche mit
-abgerundeten Ecken, Rang-Indizes oben links und um 180° gedreht unten
-rechts, Suit-Symbole jeweils gegenüber in den freien Ecken (ebenfalls
-gedreht), großes Suit-Symbol in der Bildmitte. Verdeckte Karten
-erhalten einen Kartenrücken (dunkelrotes Feld mit Karo-Muster).
-Leere Stapelplätze erscheinen als halbtransparente Slots mit
-gestricheltem Rand und heben sich so von echten Karten ab.
+Zeichnet einzelne Spielkarten in Poker-Proportionen: Papierfläche mit
+abgerundeten Ecken, Rang oben links mit Suit-Symbol darunter, dieselbe
+Gruppe um 180° gedreht unten rechts, großes Suit-Symbol ruhig in der
+Bildmitte. Verdeckte Karten erhalten einen Kartenrücken aus einfarbigem
+Feld mit feiner Innenlinie — bewusst ohne Muster. Leere Stapelplätze
+erscheinen als angedeutete, gestrichelte Fläche und heben sich so von
+echten Karten ab.
+
+Farben, Radien und Linienstärken kommen ausschließlich aus design.py;
+das Widget kennt nur die Palette, die es bekommt (hell oder dunkel).
 
 Die Suit-Symbole sind font-unabhängige Cairo-Vektorpfade — die
 Toy-Text-API von Cairo macht kein Font-Fallback, und Standardschriften
@@ -28,45 +31,44 @@ import cairo  # noqa: E402
 
 try:
     from .board_layout import CARD_HEIGHT, CARD_WIDTH
+    from . import design
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from board_layout import CARD_HEIGHT, CARD_WIDTH  # noqa: E402
+    import design  # noqa: E402
 
 if TYPE_CHECKING:
     from .game import Card
 
-
-CORNER_RADIUS = 6
-
-RED = (0.80, 0.05, 0.10)        # ♥ ♦
-BLACK = (0.10, 0.10, 0.12)      # ♠ ♣
-BORDER = (0.45, 0.45, 0.45)     # Kartenrand
-BACK_FIELD = (0.55, 0.12, 0.16)  # Rückseiten-Feld
-BACK_INSET = 6                  # Abstand Rückseiten-Feld vom Kartenrand
-BACK_PATTERN_STEP = 8           # Diagonal-Abstand im Karo-Muster
-
-# Leerer Stapelplatz (Slot): halbtransparente Fläche, gestrichelter Rand
-SLOT_FILL = (0.20, 0.22, 0.26)  # dunkles Grau-Blau
-SLOT_FILL_ALPHA = 0.16          # Deckkraft der Slot-Fläche
-SLOT_BORDER = (0.35, 0.37, 0.40)
-SLOT_BORDER_ALPHA = 0.85
-SLOT_DASH = (4, 3)              # Strich-/Lückenlänge des Slot-Rands
-
-# Eck-Indizes: Zahlenpositionen und Suit-Symbole in den freien Ecken
-INDEX_FONT_SIZE = 14
-INDEX_X = 7
-INDEX_Y = 18           # Grundlinie des Rang-Texts
-INDEX_CAP_HEIGHT = 10  # Ziffernhöhe (vertikale Ausrichtung des Symbols)
+# Eck-Indizes: Rang oben links, Suit-Symbol direkt darunter; unten rechts
+# dieselbe Gruppe um 180° gedreht (klassische Kartenkonvention).
+INDEX_FONT_SIZE = 15
+INDEX_X = 7            # linker Rand des Rangs
+INDEX_BASELINE = 19    # Grundlinie des Rangs
 INDEX_SUIT_SIZE = 5    # halbe Kantenlänge des Eck-Symbols
-CENTER_SUIT_SIZE = 12
+INDEX_SUIT_CY = 30     # Mitte des Eck-Symbols unter dem Rang
+CENTER_SUIT_SIZE = 15  # halbe Kantenlänge des Mittelsymbols
+CENTER_SUIT_ALPHA = 0.85
+
+BACK_INSET = 5         # Abstand des Rückenfelds vom Kartenrand
+BACK_LINE_INSET = 3    # Abstand der Innenlinie vom Feldrand
+
+SLOT_BORDER_WIDTH = 1.5
+SLOT_DASH = (5, 4)     # Strich-/Lückenlänge des Slot-Rands
 
 
 class CardWidget(Gtk.DrawingArea):
     """Zeichnet eine einzelne Spielkarte (Vorder- oder Rückseite)."""
 
-    def __init__(self, card: Card | None = None, face_up: bool = True):
+    def __init__(
+        self,
+        card: Card | None = None,
+        face_up: bool = True,
+        palette: design.Palette | None = None,
+    ):
         super().__init__()
         self.card = card
         self.face_up = face_up
+        self.palette = palette or design.LIGHT
         self._scale = 1.0
 
         self.set_content_width(CARD_WIDTH)
@@ -112,7 +114,9 @@ class CardWidget(Gtk.DrawingArea):
         cr.scale(scale, scale)
 
         # Kartenkörper bzw. leerer Stapelplatz, dann Vorder-/Rückseite
-        self._rounded_rect(cr, 1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, CORNER_RADIUS)
+        self._rounded_rect(
+            cr, 1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, design.RADIUS_CARD
+        )
         if self.card is None:
             self._paint_slot(cr)
         else:
@@ -125,99 +129,94 @@ class CardWidget(Gtk.DrawingArea):
         cr.restore()
 
     def _paint_card(self, cr) -> None:
-        """Kartenkörper: weiße Fläche, abgerundete Ecken, feiner Rand."""
-        cr.set_source_rgb(1, 1, 1)
+        """Kartenkörper: Papierfläche mit feiner, weicher Kontur."""
+        palette = self.palette
+        cr.set_source_rgb(*palette.card_face)
         cr.fill_preserve()
-        cr.set_source_rgb(*BORDER)
-        cr.set_line_width(1.5)
+        cr.set_source_rgba(*palette.card_border, palette.card_border_alpha)
+        cr.set_line_width(design.CARD_BORDER_WIDTH)
         cr.stroke()
 
     def _paint_slot(self, cr) -> None:
-        """Leerer Stapelplatz: halbtransparente Fläche, gestrichelter Rand.
+        """Leerer Stapelplatz: angedeutete Fläche, gestrichelter Rand.
 
         Hebt die Ablageplätze optisch von echten Karten ab: keine
         solide Kartenfläche, nur ein angedeuteter Zielbereich.
         """
-        cr.set_source_rgba(*SLOT_FILL, SLOT_FILL_ALPHA)
+        palette = self.palette
+        cr.set_source_rgba(*palette.slot_fill, palette.slot_fill_alpha)
         cr.fill_preserve()
-        cr.set_source_rgba(*SLOT_BORDER, SLOT_BORDER_ALPHA)
-        cr.set_line_width(1.5)
+        cr.set_source_rgba(*palette.slot_border, palette.slot_border_alpha)
+        cr.set_line_width(SLOT_BORDER_WIDTH)
         cr.set_dash(SLOT_DASH)
         cr.stroke()
 
     def _draw_front(self, cr, card: Card) -> None:
-        """Vorderseite: Eck-Indizes und großes Suit-Symbol.
+        """Vorderseite: Eck-Indizes (Rang über Suit) und Mittelsymbol.
 
-        Die Rang-Zahlen sitzen oben links und unten rechts (um 180°
-        gedreht); die Suit-Symbole jeweils gegenüber in den freien
-        Ecken — unten ebenfalls gedreht.
+        Die Gruppe aus Rang und Suit-Symbol sitzt oben links; dieselbe
+        Gruppe noch einmal um 180° gedreht unten rechts — so ist die
+        Karte aus beiden Blickrichtungen lesbar.
         """
-        color = RED if card.color == "red" else BLACK
+        palette = self.palette
+        color = palette.suit_red if card.color == "red" else palette.suit_black
         cr.set_source_rgb(*color)
-        cr.select_font_face(
-            "Sans", cairo.FontSlant.NORMAL, cairo.FontWeight.BOLD
-        )
-        cr.set_font_size(INDEX_FONT_SIZE)
-
-        # Zahl oben links
+        self._draw_corner_index(cr, card)
         cr.save()
-        cr.translate(INDEX_X, INDEX_Y)
-        cr.show_text(card.rank)
-        cr.restore()
-
-        # Suit-Symbol oben rechts in der freien Ecke
-        cr.save()
-        self._draw_suit_symbol(
-            cr,
-            card.suit,
-            INDEX_SUIT_SIZE,
-            cx=CARD_WIDTH - INDEX_X - INDEX_SUIT_SIZE,
-            cy=INDEX_Y - INDEX_CAP_HEIGHT / 2,
-        )
-        cr.restore()
-
-        # Zahl unten rechts, um 180° gedreht
-        cr.save()
-        cr.translate(CARD_WIDTH - INDEX_X, CARD_HEIGHT - INDEX_Y)
+        cr.translate(CARD_WIDTH, CARD_HEIGHT)
         cr.rotate(math.pi)
-        cr.show_text(card.rank)
+        self._draw_corner_index(cr, card)  # unten rechts, gedreht
         cr.restore()
 
-        # Suit-Symbol unten links in der freien Ecke, um 180° gedreht
-        cr.save()
-        cr.translate(INDEX_X, CARD_HEIGHT - INDEX_Y)
-        cr.rotate(math.pi)
-        self._draw_suit_symbol(
-            cr,
-            card.suit,
-            INDEX_SUIT_SIZE,
-            cx=-INDEX_SUIT_SIZE,
-            cy=-INDEX_CAP_HEIGHT / 2,
-        )
-        cr.restore()
-
-        # Großes Suit-Symbol in der Bildmitte
+        # Mittelsymbol: ruhiger Anker, leicht zurückgenommen
+        cr.set_source_rgba(*color, CENTER_SUIT_ALPHA)
         self._draw_suit_symbol(
             cr, card.suit, CENTER_SUIT_SIZE, CARD_WIDTH / 2, CARD_HEIGHT / 2
         )
 
+    def _draw_corner_index(self, cr, card: Card) -> None:
+        """Eck-Gruppe: Rang mit Suit-Symbol mittig darunter (oben links)."""
+        cr.select_font_face(
+            "Sans", cairo.FontSlant.NORMAL, cairo.FontWeight.BOLD
+        )
+        cr.set_font_size(INDEX_FONT_SIZE)
+        cr.move_to(INDEX_X, INDEX_BASELINE)
+        cr.show_text(card.rank)
+        # Suit-Symbol unter dem Rang zentrieren — „10“ ist breiter als „A“
+        advance = cr.text_extents(card.rank).x_advance
+        self._draw_suit_symbol(
+            cr,
+            card.suit,
+            INDEX_SUIT_SIZE,
+            cx=INDEX_X + advance / 2,
+            cy=INDEX_SUIT_CY,
+        )
+
+        # Eck-Indizes: Rang oben links und (gedreht) unten rechts, Mittelsymbol
+        # zeichnet _draw_front zuletzt.
+
     def _draw_back(self, cr) -> None:
-        """Kartenrücken: dunkelrotes Innenfeld mit hellem Karo-Muster."""
+        """Kartenrücken: einfarbiges Feld mit feiner Innenlinie.
+
+        Bewusst ohne Muster: Der Rücken ist eine ruhige Fläche, die sich
+        nur über Farbe und die Innenlinie von der Bühne abhebt.
+        """
+        palette = self.palette
         self._rounded_rect(
             cr, BACK_INSET, BACK_INSET,
             CARD_WIDTH - 2 * BACK_INSET, CARD_HEIGHT - 2 * BACK_INSET,
-            CORNER_RADIUS - 2,
+            design.RADIUS_CARD - 2,
         )
-        cr.set_source_rgb(*BACK_FIELD)
-        cr.fill_preserve()
-        cr.clip()
-        cr.set_source_rgba(1, 1, 1, 0.22)
+        cr.set_source_rgb(*palette.back_field)
+        cr.fill()
+        self._rounded_rect(
+            cr, BACK_INSET + BACK_LINE_INSET, BACK_INSET + BACK_LINE_INSET,
+            CARD_WIDTH - 2 * (BACK_INSET + BACK_LINE_INSET),
+            CARD_HEIGHT - 2 * (BACK_INSET + BACK_LINE_INSET),
+            design.RADIUS_CARD - 4,
+        )
+        cr.set_source_rgba(*palette.back_line, palette.back_line_alpha)
         cr.set_line_width(1)
-        for i in range(-CARD_HEIGHT, CARD_WIDTH + CARD_HEIGHT, BACK_PATTERN_STEP):
-            cr.move_to(i, 0)
-            cr.line_to(i + CARD_HEIGHT, CARD_HEIGHT)
-            cr.move_to(i, CARD_HEIGHT)
-            cr.line_to(i + CARD_HEIGHT, 0)
         cr.stroke()
 
     # ------------------------------------------------------------------

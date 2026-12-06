@@ -33,6 +33,7 @@ try:
         position_of,
     )
     from .card_widget import CardWidget
+    from . import design
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from board_layout import (
         BOARD_DESIGN_HEIGHT,
@@ -46,6 +47,7 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
         position_of,
     )
     from card_widget import CardWidget
+    import design
 
 if TYPE_CHECKING:
     from .game import Card, Game, Pile
@@ -85,6 +87,31 @@ class BoardView(Gtk.Fixed):
         # Offset-Budget der Säulen (Grundriss-Pixel); vor dem ersten
         # Layout-Pass gilt das Budget des Grundrisses
         self._budget = DESIGN_OFFSET_BUDGET
+        self._palette = design.LIGHT  # Farben der Theme-Variante
+
+    @property
+    def palette(self) -> design.Palette:
+        """Farbpalette, mit der die Karten gezeichnet werden."""
+        return self._palette
+
+    def set_palette(self, palette: design.Palette) -> None:
+        """Wechselt die Palette (Theme-Wechsel) ohne Neuaufbau des Bretts."""
+        self._palette = palette
+        child = self.get_first_child()
+        while child is not None:
+            self._apply_palette(child, palette)
+            child = child.get_next_sibling()
+
+    def _apply_palette(self, widget: Gtk.Widget, palette: design.Palette) -> None:
+        """Setzt die Palette auf einem Eintrag — auch in Schwebekarten."""
+        if isinstance(widget, CardWidget):
+            widget.palette = palette
+            widget.queue_draw()
+            return
+        child = widget.get_first_child()
+        while child is not None:
+            self._apply_palette(child, palette)
+            child = child.get_next_sibling()
 
     @property
     def scale(self) -> float:
@@ -123,7 +150,9 @@ class BoardView(Gtk.Fixed):
 
     def _place(self, card: Card | None, x: int, y: float, pile: Pile) -> None:
         """Setzt eine Karte (oder einen Leer-Platzhalter) für `pile` aufs Brett."""
-        widget = CardWidget(card, face_up=card.face_up if card else True)
+        widget = CardWidget(
+            card, face_up=card.face_up if card else True, palette=self._palette
+        )
         self.put(widget, x, y)
         self._entries.append((widget, x, y, pile))
 
@@ -261,7 +290,7 @@ class BoardView(Gtk.Fixed):
         """Schwebende Kopie(n) der gezogenen Karten, über allem anderen."""
         ghost = Gtk.Fixed()
         for index, seq_card in enumerate(cards):
-            layer = CardWidget(seq_card, face_up=True)
+            layer = CardWidget(seq_card, face_up=True, palette=self._palette)
             layer.set_scale(self._scale)
             ghost.put(layer, 0, round(index * tail_offset * self._scale))
         self.put(ghost, px, py)
