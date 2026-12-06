@@ -53,7 +53,6 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
 
 BOARD_MARGINS = 12  # Rand um das gesamte Layout
 BOARD_PADDING = 16  # Innenabstand der Spielfeld-Fläche zu den Karten
-CONTROL_MARGINS = 6  # Rand um Kopfzeile und Spielfeld
 
 STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
 DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
@@ -239,34 +238,32 @@ class MainWindow(Gtk.Window):
     # ------------------------------------------------------------------
 
     def setup_ui(self) -> None:
-        """Baut Kopfzeile, Toolbar und Spielfeld auf."""
+        """Baut Kopfzeile und Spielfeld auf (HIG: Fensteraktionen oben)."""
         # Theme-Variante einmal bestimmen: CSS und Kartenpalette hängen daran
         self._dark = Adw.StyleManager.get_default().get_dark()
         design_css_provider(self._dark)
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        _set_margins(box, BOARD_MARGINS)
-        self.set_child(box)
-
+        # Kopfzeile: Primäraktion links, Überlaufmenü rechts, Titel mittig.
+        # Die Aktion „Neu“ gehört als Fensteraktion in die Kopfzeile — eine
+        # eigene Knopfzeile über dem Brett wäre zusätzliche Chrome.
         header_bar = Adw.HeaderBar()
-        header_bar.set_title_widget(Gtk.Label(label=APP_NAME))
+        header_bar.pack_start(self._build_new_game_button())
         header_bar.pack_end(self._build_primary_menu_button())
         self.set_titlebar(header_bar)
 
-        box.append(self._build_toolbar())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        _set_margins(box, BOARD_MARGINS)
         box.append(self._build_board())
+        self.set_child(box)
 
     @staticmethod
-    def _build_toolbar() -> Gtk.Box:
-        """Kopfzeile mit dem Neu-Button, gebunden an die App-Action."""
-        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        _set_margins(toolbar, CONTROL_MARGINS)
-
+    def _build_new_game_button() -> Gtk.Button:
+        """Primäraktion „Neu“, gebunden an die App-Action (Strg+N)."""
         new_button = Gtk.Button(label="Neu")
         # GNOME-Pattern: Button löst die App-Action aus statt eines Signals
         new_button.set_action_name("app.new-game")
-        toolbar.append(new_button)
-        return toolbar
+        new_button.set_tooltip_text("Neues Spiel beginnen (Strg+N)")
+        return new_button
 
     @staticmethod
     def _build_primary_menu_button() -> Gtk.MenuButton:
