@@ -511,6 +511,11 @@ class MainWindow(Gtk.Window):
         self.board.move(drag.ghost, px, py)
         drag.last_px = px
         drag.last_py = py
+        # Rückmeldung: Wo würden die Karten landen? Das gültige Ziel trägt
+        # einen Akzentring, damit vor dem Loslassen klar ist, was passiert.
+        self.board.set_highlight(
+            self.board.overlap_target(drag, self.game.can_drop)
+        )
 
     def _drag_point(
             self, drag: DragState, offset_x: float, offset_y: float
@@ -537,6 +542,7 @@ class MainWindow(Gtk.Window):
     def _on_drag_end(self, _gesture, offset_x: float, offset_y: float) -> None:
         """Drag-Ende: regelkonform ablegen oder Karten zurücklegen."""
         drag = self._drag
+        self.board.set_highlight(None)  # Markierung endet mit dem Zug
         if drag is None:
             if self._stock_pressed:
                 self._stock_pressed = False
@@ -576,6 +582,7 @@ class MainWindow(Gtk.Window):
 
     def _on_drag_cancel(self, _gesture, _sequence) -> None:
         """Abgebrochener Drag (z. B. durch System): Karte zurück, Brett neu."""
+        self.board.set_highlight(None)
         if self._drag is not None:
             self.game.restore_cards(self._drag.pile, self._drag.cards)
             self.refresh_ui()

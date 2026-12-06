@@ -112,6 +112,7 @@ class BoardView(Gtk.Fixed):
         # Layout-Pass gilt das Budget des Grundrisses
         self._budget = DESIGN_OFFSET_BUDGET
         self._palette = design.LIGHT  # Farben der Theme-Variante
+        self._highlighted: Pile | None = None  # markiertes Ablageziel
 
     @property
     def palette(self) -> design.Palette:
@@ -160,6 +161,7 @@ class BoardView(Gtk.Fixed):
         """Baut das Brett anhand des Spielmodells vollständig neu auf."""
         self._game = game
         self._clear()
+        self._highlighted = None  # neue Widgets: Markierung ist hinfällig
         for card, x, y, pile in iter_positions(game, self._budget):
             self._place(card, x, y, pile)
 
@@ -286,6 +288,27 @@ class BoardView(Gtk.Fixed):
                 new_pos = empty_slots.get(pile)
             if new_pos is not None:
                 self._entries[index] = (widget, new_pos[0], new_pos[1], pile)
+
+    def set_highlight(self, target: Pile | None) -> None:
+        """Markiert das oberste Blatt eines Stapels als Ablageziel.
+
+        Rückmeldung während des Ziehens („Systemstatus sichtbar“): Nur ein
+        Eintrag trägt den Akzentring, und nur solange sich das Ziel nicht
+        ändert, wird neu gezeichnet.
+        """
+        if target is self._highlighted:
+            return
+        self._set_entry_highlight(self._highlighted, False)
+        self._highlighted = target
+        self._set_entry_highlight(target, True)
+
+    def _set_entry_highlight(self, pile: Pile | None, highlight: bool) -> None:
+        """Setzt den Akzentring auf dem obersten Eintrag von `pile`."""
+        if pile is None:
+            return
+        entries = [entry for entry in self._entries if entry[3] is pile]
+        if entries:
+            entries[-1][0].set_highlight(highlight)
 
     # ------------------------------------------------------------------
     # Räumliche Abfragen

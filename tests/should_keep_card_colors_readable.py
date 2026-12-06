@@ -35,6 +35,14 @@ class TestCardColorsStayReadable(unittest.TestCase):
                     design.contrast_ratio(palette.back_field, palette.board), 3.0
                 )
 
+    def test_accent_ring_is_visible_on_paper(self):
+        """Der Ring ums Ablageziel ist ein Flächen-Signal (3:1 zu Papier)."""
+        for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
+            with self.subTest(theme=theme):
+                self.assertGreaterEqual(
+                    design.contrast_ratio(palette.accent, palette.card_face), 3.0
+                )
+
     def test_cards_stay_paper_in_both_themes(self):
         """Nur die Bühne wechselt: Karten behalten Papier und Suit-Farben."""
         self.assertEqual(design.LIGHT.card_face, design.DARK.card_face)

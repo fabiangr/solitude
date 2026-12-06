@@ -57,6 +57,7 @@ RADIUS_SLOT = 7      # Eckenradius leerer Stapelplätze
 RADIUS_BOARD = 14    # Eckenradius der Spielfeld-Fläche (CSS-Pixel)
 
 CARD_BORDER_WIDTH = 1.0  # Kontur der Karte in Basisgeometrie
+HIGHLIGHT_WIDTH = 2.0    # Ring um das gültige Ablageziel beim Ziehen
 
 # ---------------------------------------------------------------------------
 # Farbwerte
@@ -119,6 +120,7 @@ class Palette:
         back_line_alpha: float,
         suit_red: str,
         suit_black: str,
+        accent: str,
     ) -> None:
         self.board = rgb(board)
         self.board_hex = board
@@ -137,6 +139,8 @@ class Palette:
         self.back_line_alpha = back_line_alpha
         self.suit_red = rgb(suit_red)
         self.suit_black = rgb(suit_black)
+        self.accent = rgb(accent)
+        self.accent_hex = accent
 
 
 LIGHT = Palette(
@@ -155,6 +159,7 @@ LIGHT = Palette(
     back_line_alpha=0.28,
     suit_red=CRIMSON,
     suit_black=SUMI,
+    accent=VERMILLION,
 )
 
 DARK = Palette(
@@ -174,6 +179,7 @@ DARK = Palette(
     back_line_alpha=0.34,
     suit_red=CRIMSON,
     suit_black=SUMI,
+    accent=VERMILLION,
 )
 
 

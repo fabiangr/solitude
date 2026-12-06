@@ -71,6 +71,7 @@ class CardWidget(Gtk.DrawingArea):
         self.face_up = face_up
         self.palette = palette or design.LIGHT
         self.label = label
+        self.highlight = False  # gültiges Ablageziel während eines Drags
         self._scale = 1.0
 
         self.set_content_width(CARD_WIDTH)
@@ -99,6 +100,13 @@ class CardWidget(Gtk.DrawingArea):
     def scale(self) -> float:
         """Aktueller Anzeige-Maßstab."""
         return self._scale
+
+    def set_highlight(self, highlight: bool) -> None:
+        """Markiert den Eintrag als gültiges Ablageziel (Akzentring)."""
+        if highlight == self.highlight:
+            return
+        self.highlight = highlight
+        self.queue_draw()
 
     # ------------------------------------------------------------------
     # Zeichnen
@@ -130,8 +138,20 @@ class CardWidget(Gtk.DrawingArea):
                 self._draw_front(cr, self.card)
             else:
                 self._draw_back(cr)
+        if self.highlight:
+            self._paint_highlight(cr)
 
         cr.restore()
+
+    def _paint_highlight(self, cr) -> None:
+        """Akzentring um das gültige Ablageziel — Rückmeldung beim Ziehen."""
+        self._rounded_rect(
+            cr, 1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, design.RADIUS_CARD
+        )
+        cr.set_source_rgb(*self.palette.accent)
+        cr.set_line_width(design.HIGHLIGHT_WIDTH)
+        cr.set_dash([])  # durchgezogen, auch über einem gestrichelten Slot
+        cr.stroke()
 
     def _paint_card(self, cr) -> None:
         """Kartenkörper: Papierfläche mit feiner, weicher Kontur."""
