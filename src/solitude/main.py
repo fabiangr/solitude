@@ -32,6 +32,7 @@ try:
         KEY_CONFIRM_NEW_GAME,
         Preferences,
     )
+    from . import design
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
     from board_layout import FACE_UP_OFFSET, pile_offsets
@@ -44,12 +45,14 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
         KEY_CONFIRM_NEW_GAME,
         Preferences,
     )
+    import design
 
 # ---------------------------------------------------------------------------
 # Fenster-Chrome und Interaktions-Konstanten (Brett-Geometrie: board_layout)
 # ---------------------------------------------------------------------------
 
 BOARD_MARGINS = 12  # Rand um das gesamte Layout
+BOARD_PADDING = 16  # Innenabstand der Spielfeld-Fläche zu den Karten
 CONTROL_MARGINS = 6  # Rand um Kopfzeile und Spielfeld
 
 STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
@@ -75,6 +78,30 @@ def _set_margins(widget: Gtk.Widget, margin: int) -> None:
     widget.set_margin_bottom(margin)
     widget.set_margin_start(margin)
     widget.set_margin_end(margin)
+
+
+_css_provider: Gtk.CssProvider | None = None
+
+
+def design_css_provider(dark: bool) -> Gtk.CssProvider:
+    """Eine CSS-Quelle pro Anzeige für die Design-Flächen.
+
+    Ein Provider pro Anzeige statt pro Fenster: mehrfach registrierte
+    Provider stapelten dieselben Regeln übereinander (Tests bauen viele
+    Fenster). Der Inhalt wird bei jedem Theme-Wechsel neu geladen.
+    """
+    global _css_provider
+    if _css_provider is None:
+        _css_provider = Gtk.CssProvider()
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.StyleContext.add_provider_for_display(
+                display,
+                _css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+    _css_provider.load_from_string(design.board_css(dark))
+    return _css_provider
 
 
 class SolitudeApp(Adw.Application):
@@ -213,6 +240,10 @@ class MainWindow(Gtk.Window):
 
     def setup_ui(self) -> None:
         """Baut Kopfzeile, Toolbar und Spielfeld auf."""
+        # Theme-Variante einmal bestimmen: CSS und Kartenpalette hängen daran
+        self._dark = Adw.StyleManager.get_default().get_dark()
+        design_css_provider(self._dark)
+
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         _set_margins(box, BOARD_MARGINS)
         self.set_child(box)
@@ -252,9 +283,10 @@ class MainWindow(Gtk.Window):
         menu_button.set_primary(True)
         return menu_button
 
-    def _build_board(self) -> Gtk.ScrolledWindow:
-        """Spielfeld: BoardView hinter Viewport (clippt Überlauf)."""
+    def _build_board(self) -> Gtk.Widget:
+        """Spielfeld: BoardView auf der abgerundeten Spielfeld-Fläche."""
         self.board = BoardView()
+        self.board.set_palette(design.palette_for_dark(self._dark))
         # Drag & Drop: Gestur am Brett — Events auf Karten "bubbeln" hoch;
         # die Verkabelung überlebt so jeden Neuaufbau via refresh_ui()
         drag = Gtk.GestureDrag()
@@ -268,10 +300,20 @@ class MainWindow(Gtk.Window):
         game_area.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
         game_area.set_child(self.board)
         game_area.set_vexpand(True)
-        _set_margins(game_area, CONTROL_MARGINS)
+        game_area.set_hexpand(True)
+        _set_margins(game_area, BOARD_PADDING)
         self._viewport = game_area.get_child()  # Viewport: clippt Überlauf
         self.game_area = game_area
-        return game_area
+
+        # Fläche („Bühne“) um das Spielfeld: Farbe und Radius kommen aus
+        # design.py; overflow:hidden hält die Karten in den runden Ecken
+        frame = Gtk.Box()
+        frame.add_css_class("board-frame")
+        frame.set_overflow(Gtk.Overflow.HIDDEN)
+        frame.set_vexpand(True)
+        frame.append(game_area)
+        self.board_frame = frame
+        return frame
 
     # ------------------------------------------------------------------
     # Darstellung (liest ausschließlich den Zustand aus game.py)

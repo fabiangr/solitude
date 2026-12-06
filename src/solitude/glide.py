@@ -116,4 +116,9 @@ class Glide:
         px = self._from_px + (self._to_px - self._from_px) * progress
         py = self._from_py + (self._to_py - self._from_py) * progress
         self._board.move(self.ghost, round(px), round(py))
+        # Neuzeichnen anfordern: bewegt sich die Schwebekarte, muss das
+        # Brett neu gemalt werden — und der Idle-Frame-Clock läuft nur,
+        # solange Zeichenarbeit anliegt (sonst stockt die Animation).
+        self._board.queue_draw()
         return True
+
