@@ -52,6 +52,16 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
 if TYPE_CHECKING:
     from .game import Card, Game, Pile
 
+# Deutsche Namen für Sprachausgabe (Screenreader): Karten und Stapel
+SUIT_NAMES = {"♠": "Pik", "♥": "Herz", "♦": "Karo", "♣": "Kreuz"}
+RANK_NAMES = {
+    "A": "Ass",
+    "K": "König",
+    "Q": "Dame",
+    "J": "Bube",
+    "10": "Zehn",
+}
+
 
 @dataclass
 class DragState:
@@ -151,10 +161,47 @@ class BoardView(Gtk.Fixed):
     def _place(self, card: Card | None, x: int, y: float, pile: Pile) -> None:
         """Setzt eine Karte (oder einen Leer-Platzhalter) für `pile` aufs Brett."""
         widget = CardWidget(
-            card, face_up=card.face_up if card else True, palette=self._palette
+            card,
+            face_up=card.face_up if card else True,
+            palette=self._palette,
+            label=self.entry_label(card, pile),
         )
         self.put(widget, x, y)
         self._entries.append((widget, x, y, pile))
+
+    def entry_label(self, card: Card | None, pile: Pile) -> str:
+        """Beschriftung eines Brett-Eintrags für Sprachausgabe.
+
+        „Herz Ass, Reihe 3“ bzw. „Leerer Platz, Zielstapel 2“ — Karte und
+        Ort getrennt, damit Screenreader beides ansagen können. Verdeckte
+        Karten nennen nur ihre Lage, nicht ihren Wert.
+        """
+        place = self._place_name(pile)
+        if card is None:
+            return f"Leerer Platz, {place}" if place else "Leerer Platz"
+        if not card.face_up:
+            return f"Verdeckte Karte, {place}" if place else "Verdeckte Karte"
+        rank = RANK_NAMES.get(card.rank, card.rank)
+        suit = SUIT_NAMES.get(card.suit, card.suit)
+        name = f"{suit} {rank}"
+        return f"{name}, {place}" if place else name
+
+    def _place_name(self, pile: Pile) -> str:
+        """Deutscher Name eines Stapels („Reihe 2“, „Zielstapel 4“, …)."""
+        game = self._game
+        if game is None:
+            return ""
+        if pile is game.stock:
+            return "Nachziehstapel"
+        if pile is game.waste:
+            return "Ablagestapel"
+        for index, foundation in enumerate(game.foundations):
+            if pile is foundation:
+                return f"Zielstapel {index + 1}"
+        for index, tableau in enumerate(game.tableau):
+            if pile is tableau:
+                return f"Reihe {index + 1}"
+        return ""
 
     def rescale(self, width: float, height: float, force: bool = False) -> None:
         """Berechnet Maßstab und Säulen-Versätze neu, wendet sie auf alle Karten an.

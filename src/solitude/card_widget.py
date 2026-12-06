@@ -64,16 +64,21 @@ class CardWidget(Gtk.DrawingArea):
         card: Card | None = None,
         face_up: bool = True,
         palette: design.Palette | None = None,
+        label: str = "",
     ):
         super().__init__()
         self.card = card
         self.face_up = face_up
         self.palette = palette or design.LIGHT
+        self.label = label
         self._scale = 1.0
 
         self.set_content_width(CARD_WIDTH)
         self.set_content_height(CARD_HEIGHT)
         self.set_draw_func(self.on_draw)
+        if label:
+            # Sprachausgabe: Karte samt Lage ansagen („Herz Ass, Reihe 3“)
+            self.update_property([Gtk.AccessibleProperty.LABEL], [label])
 
     # ------------------------------------------------------------------
     # Skalierung
