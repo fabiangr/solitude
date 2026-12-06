@@ -31,7 +31,7 @@ from __future__ import annotations
 from string import Template
 
 # ---------------------------------------------------------------------------
-# Rohfarben der beiden Leitpaletten (Hex, wie auf colorcombinations.org)
+# Rohfarben der Leitpaletten (Hex, wie auf colorcombinations.org)
 # ---------------------------------------------------------------------------
 
 CELADON = "#8DB6A5"        # 青磁 — Bühne (Spielfeld) im hellen Theme
@@ -52,8 +52,7 @@ PINE = "#28362F"           # 松葉 — Bühne im dunklen Theme und Kartenrücke
 # Geometrie-Tokens (sprachliche Einheit mit dem HIG-Raster)
 # ---------------------------------------------------------------------------
 
-RADIUS_CARD = 7      # Eckenradius der Karten (Basisgeometrie, skaliert mit)
-RADIUS_SLOT = 7      # Eckenradius leerer Stapelplätze
+RADIUS_CARD = 7      # Eckenradius der Karten und leerer Plätze (Basisgeometrie)
 RADIUS_BOARD = 14    # Eckenradius der Spielfeld-Fläche (CSS-Pixel)
 
 CARD_BORDER_WIDTH = 1.0  # Kontur der Karte in Basisgeometrie
