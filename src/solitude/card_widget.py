@@ -131,7 +131,7 @@ class CardWidget(Gtk.DrawingArea):
         self._rounded_rect(
             cr, 1, 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, design.RADIUS_CARD
         )
-        cr.set_source_rgb(*self.palette.accent)
+        cr.set_source_rgb(*self.palette.accent_rgb)
         cr.set_line_width(design.HIGHLIGHT_WIDTH)
         cr.set_dash([])  # durchgezogen, auch über einem gestrichelten Slot
         cr.stroke()
@@ -139,9 +139,9 @@ class CardWidget(Gtk.DrawingArea):
     def _paint_card(self, cr) -> None:
         """Kartenkörper: Papierfläche mit feiner, weicher Kontur."""
         palette = self.palette
-        cr.set_source_rgb(*palette.card_face)
+        cr.set_source_rgb(*palette.card_face_rgb)
         cr.fill_preserve()
-        cr.set_source_rgba(*palette.card_border, palette.card_border_alpha)
+        cr.set_source_rgba(*palette.card_border_rgb, palette.card_border_alpha)
         cr.set_line_width(design.CARD_BORDER_WIDTH)
         cr.stroke()
 
@@ -152,9 +152,9 @@ class CardWidget(Gtk.DrawingArea):
         solide Kartenfläche, nur ein angedeuteter Zielbereich.
         """
         palette = self.palette
-        cr.set_source_rgba(*palette.slot_fill, palette.slot_fill_alpha)
+        cr.set_source_rgba(*palette.slot_fill_rgb, palette.slot_fill_alpha)
         cr.fill_preserve()
-        cr.set_source_rgba(*palette.slot_border, palette.slot_border_alpha)
+        cr.set_source_rgba(*palette.slot_border_rgb, palette.slot_border_alpha)
         cr.set_line_width(SLOT_BORDER_WIDTH)
         cr.set_dash(SLOT_DASH)
         cr.stroke()
@@ -167,7 +167,7 @@ class CardWidget(Gtk.DrawingArea):
         Karte aus beiden Blickrichtungen lesbar.
         """
         palette = self.palette
-        color = palette.suit_red if card.color == "red" else palette.suit_black
+        color = palette.suit_red_rgb if card.color == "red" else palette.suit_black_rgb
         cr.set_source_rgb(*color)
         self._draw_corner_index(cr, card)
         cr.save()
@@ -221,7 +221,7 @@ class CardWidget(Gtk.DrawingArea):
             CARD_WIDTH - 2 * BACK_INSET, CARD_HEIGHT - 2 * BACK_INSET,
             design.RADIUS_CARD - 2,
         )
-        cr.set_source_rgb(*palette.back_field)
+        cr.set_source_rgb(*palette.back_field_rgb)
         cr.fill()
         self._rounded_rect(
             cr, BACK_INSET + BACK_LINE_INSET, BACK_INSET + BACK_LINE_INSET,
@@ -229,7 +229,7 @@ class CardWidget(Gtk.DrawingArea):
             CARD_HEIGHT - 2 * (BACK_INSET + BACK_LINE_INSET),
             design.RADIUS_CARD - 4,
         )
-        cr.set_source_rgba(*palette.back_line, palette.back_line_alpha)
+        cr.set_source_rgba(*palette.back_line_rgb, palette.back_line_alpha)
         cr.set_line_width(1)
         cr.stroke()
 

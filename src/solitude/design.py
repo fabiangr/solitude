@@ -28,6 +28,7 @@ die Theme-Wahl entscheidet der Aufrufer (Adw.StyleManager in main.py).
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from string import Template
 
 # ---------------------------------------------------------------------------
@@ -94,52 +95,78 @@ def contrast_ratio(first: Color, second: Color) -> float:
     return (brighter + 0.05) / (darker + 0.05)
 
 
+@dataclass(frozen=True)
 class Palette:
     """Alle Flächen und Linien einer Theme-Variante.
 
-    Attribute sind RGB-Tripel; Deckkräfte stehen als eigene Felder daneben,
-    weil sie beim Zeichnen getrennt gesetzt werden (set_source_rgba).
+    Die Felder halten Hex-Werte (#RRGGBB) — eine Repräsentation für
+    Palette und CSS; die RGB-Tripel fürs Zeichnen leiten die
+    Properties aus den Hex-Werten ab. Deckkräfte stehen als eigene
+    Felder daneben, weil sie beim Zeichnen getrennt gesetzt werden
+    (set_source_rgba).
     """
 
-    def __init__(
-        self,
-        *,
-        board: str,
-        board_line: str,
-        board_line_alpha: float,
-        slot_fill: str,
-        slot_fill_alpha: float,
-        slot_border: str,
-        slot_border_alpha: float,
-        card_face: str,
-        card_border: str,
-        card_border_alpha: float,
-        back_field: str,
-        back_line: str,
-        back_line_alpha: float,
-        suit_red: str,
-        suit_black: str,
-        accent: str,
-    ) -> None:
-        self.board = rgb(board)
-        self.board_hex = board
-        self.board_line = rgb(board_line)
-        self.board_line_alpha = board_line_alpha
-        self.slot_fill = rgb(slot_fill)
-        self.slot_fill_alpha = slot_fill_alpha
-        self.slot_border = rgb(slot_border)
-        self.slot_border_alpha = slot_border_alpha
-        self.card_face = rgb(card_face)
-        self.card_face_hex = card_face
-        self.card_border = rgb(card_border)
-        self.card_border_alpha = card_border_alpha
-        self.back_field = rgb(back_field)
-        self.back_line = rgb(back_line)
-        self.back_line_alpha = back_line_alpha
-        self.suit_red = rgb(suit_red)
-        self.suit_black = rgb(suit_black)
-        self.accent = rgb(accent)
-        self.accent_hex = accent
+    board: str
+    board_line: str
+    board_line_alpha: float
+    slot_fill: str
+    slot_fill_alpha: float
+    slot_border: str
+    slot_border_alpha: float
+    card_face: str
+    card_border: str
+    card_border_alpha: float
+    back_field: str
+    back_line: str
+    back_line_alpha: float
+    suit_red: str
+    suit_black: str
+    accent: str
+
+    # RGB-Tripel fürs Zeichnen (abgeleitet, nicht eigenständig gepflegt)
+    @property
+    def board_rgb(self) -> Color:
+        return rgb(self.board)
+
+    @property
+    def board_line_rgb(self) -> Color:
+        return rgb(self.board_line)
+
+    @property
+    def slot_fill_rgb(self) -> Color:
+        return rgb(self.slot_fill)
+
+    @property
+    def slot_border_rgb(self) -> Color:
+        return rgb(self.slot_border)
+
+    @property
+    def card_face_rgb(self) -> Color:
+        return rgb(self.card_face)
+
+    @property
+    def card_border_rgb(self) -> Color:
+        return rgb(self.card_border)
+
+    @property
+    def back_field_rgb(self) -> Color:
+        return rgb(self.back_field)
+
+    @property
+    def back_line_rgb(self) -> Color:
+        return rgb(self.back_line)
+
+    @property
+    def suit_red_rgb(self) -> Color:
+        return rgb(self.suit_red)
+
+    @property
+    def suit_black_rgb(self) -> Color:
+        return rgb(self.suit_black)
+
+    @property
+    def accent_rgb(self) -> Color:
+        return rgb(self.accent)
 
 
 LIGHT = Palette(
@@ -215,7 +242,7 @@ def board_css(dark: bool) -> str:
     palette = palette_for_dark(dark)
     return Template(BOARD_CSS).substitute(
         radius=RADIUS_BOARD,
-        board=palette.board_hex,
-        line=palette.card_face_hex,
+        board=palette.board,
+        line=palette.card_face,
         line_alpha=palette.board_line_alpha,
     )

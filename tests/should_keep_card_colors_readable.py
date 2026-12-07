@@ -15,24 +15,32 @@ class TestCardColorsStayReadable(unittest.TestCase):
         for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
             with self.subTest(theme=theme):
                 self.assertGreaterEqual(
-                    design.contrast_ratio(palette.suit_red, palette.card_face), 4.5
+                    design.contrast_ratio(
+                        palette.suit_red_rgb, palette.card_face_rgb
+                    ), 4.5
                 )
                 self.assertGreaterEqual(
-                    design.contrast_ratio(palette.suit_black, palette.card_face), 4.5
+                    design.contrast_ratio(
+                        palette.suit_black_rgb, palette.card_face_rgb
+                    ), 4.5
                 )
 
     def test_cards_stand_out_from_board(self):
         for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
             with self.subTest(theme=theme):
                 self.assertGreaterEqual(
-                    design.contrast_ratio(palette.card_face, palette.board), 3.0
+                    design.contrast_ratio(
+                        palette.card_face_rgb, palette.board_rgb
+                    ), 3.0
                 )
 
     def test_card_back_stands_out_from_board(self):
         for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
             with self.subTest(theme=theme):
                 self.assertGreaterEqual(
-                    design.contrast_ratio(palette.back_field, palette.board), 3.0
+                    design.contrast_ratio(
+                        palette.back_field_rgb, palette.board_rgb
+                    ), 3.0
                 )
 
     def test_accent_ring_is_visible_on_paper(self):
@@ -40,7 +48,9 @@ class TestCardColorsStayReadable(unittest.TestCase):
         for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
             with self.subTest(theme=theme):
                 self.assertGreaterEqual(
-                    design.contrast_ratio(palette.accent, palette.card_face), 3.0
+                    design.contrast_ratio(
+                        palette.accent_rgb, palette.card_face_rgb
+                    ), 3.0
                 )
 
     def test_cards_stay_paper_in_both_themes(self):
@@ -55,8 +65,8 @@ class TestCardColorsStayReadable(unittest.TestCase):
         self.assertIs(design.palette_for_dark(True), design.DARK)
 
     def test_board_css_uses_theme_board_color(self):
-        self.assertIn(design.LIGHT.board_hex, design.board_css(dark=False))
-        self.assertIn(design.DARK.board_hex, design.board_css(dark=True))
+        self.assertIn(design.LIGHT.board, design.board_css(dark=False))
+        self.assertIn(design.DARK.board, design.board_css(dark=True))
 
 
 if __name__ == "__main__":
