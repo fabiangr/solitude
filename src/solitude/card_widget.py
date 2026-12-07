@@ -2,12 +2,12 @@
 """Cairo-gezeichnetes Karten-Widget für Solitude.
 
 Zeichnet einzelne Spielkarten in Poker-Proportionen: Papierfläche mit
-abgerundeten Ecken, Rang oben links mit Suit-Symbol darunter, dieselbe
-Gruppe um 180° gedreht unten rechts, großes Suit-Symbol ruhig in der
-Bildmitte. Verdeckte Karten erhalten einen Kartenrücken aus einfarbigem
-Feld mit feiner Innenlinie — bewusst ohne Muster. Leere Stapelplätze
-erscheinen als angedeutete, gestrichelte Fläche und heben sich so von
-echten Karten ab.
+abgerundeten Ecken, Rang oben links mit Suit-Symbol daneben auf
+Ziffernhöhe, dieselbe Gruppe um 180° gedreht unten rechts, großes
+Suit-Symbol ruhig in der Bildmitte. Verdeckte Karten erhalten einen
+Kartenrücken aus einfarbigem Feld mit feiner Innenlinie — bewusst ohne
+Muster. Leere Stapelplätze erscheinen als angedeutete, gestrichelte
+Fläche und heben sich so von echten Karten ab.
 
 Farben, Radien und Linienstärken kommen ausschließlich aus design.py;
 das Widget kennt nur die Palette, die es bekommt (hell oder dunkel).
@@ -39,13 +39,16 @@ except ImportError:  # direkter Skript-Start: python src/solitude/main.py
 if TYPE_CHECKING:
     from .game import Card
 
-# Eck-Indizes: Rang oben links, Suit-Symbol direkt darunter; unten rechts
-# dieselbe Gruppe um 180° gedreht (klassische Kartenkonvention).
+# Eck-Indizes: Rang oben links, Suit-Symbol daneben auf Ziffernhöhe; unten
+# rechts dieselbe Gruppe um 180° gedreht (klassische Kartenkonvention).
+# Nebeneinander statt untereinander: Beim Übereinanderliegen bleibt nur
+# der obere Streifen einer Karte sichtbar — darin müssen Rang UND Farbe
+# ablesbar bleiben.
 INDEX_FONT_SIZE = 15
 INDEX_X = 7            # linker Rand des Rangs
 INDEX_BASELINE = 19    # Grundlinie des Rangs
-INDEX_SUIT_SIZE = 5    # halbe Kantenlänge des Eck-Symbols
-INDEX_SUIT_CY = 30     # Mitte des Eck-Symbols unter dem Rang
+INDEX_SUIT_SIZE = 6    # halbe Kantenlänge des Eck-Symbols
+INDEX_SUIT_GAP = 3     # Lücke zwischen Rang und Eck-Symbol
 CENTER_SUIT_SIZE = 15  # halbe Kantenlänge des Mittelsymbols
 CENTER_SUIT_ALPHA = 0.85
 
@@ -177,7 +180,7 @@ class CardWidget(Gtk.DrawingArea):
         cr.stroke()
 
     def _draw_front(self, cr, card: Card) -> None:
-        """Vorderseite: Eck-Indizes (Rang über Suit) und Mittelsymbol.
+        """Vorderseite: Eck-Indizes (Rang mit Suit daneben) und Mittelsymbol.
 
         Die Gruppe aus Rang und Suit-Symbol sitzt oben links; dieselbe
         Gruppe noch einmal um 180° gedreht unten rechts — so ist die
@@ -200,25 +203,31 @@ class CardWidget(Gtk.DrawingArea):
         )
 
     def _draw_corner_index(self, cr, card: Card) -> None:
-        """Eck-Gruppe: Rang mit Suit-Symbol mittig darunter (oben links)."""
+        """Eck-Gruppe: Rang mit Suit-Symbol daneben auf Ziffernhöhe.
+
+        Das Symbol sitzt auf der Höhe der Ziffern, nicht darunter: Beim
+        Übereinanderliegen bleibt nur der obere Streifen der Karte
+        sichtbar — darin müssen Rang und Suit-Farbe beide ablesbar
+        bleiben. Horizontale Ausrichtung folgt der Rangbreite („10“ ist
+        breiter als „A“).
+        """
         cr.select_font_face(
             "Sans", cairo.FontSlant.NORMAL, cairo.FontWeight.BOLD
         )
         cr.set_font_size(INDEX_FONT_SIZE)
         cr.move_to(INDEX_X, INDEX_BASELINE)
         cr.show_text(card.rank)
-        # Suit-Symbol unter dem Rang zentrieren — „10“ ist breiter als „A“
-        advance = cr.text_extents(card.rank).x_advance
+        ink = cr.text_extents(card.rank)
+        # Tintenrechte-Kante statt x_advance: der Nachlaufraum der Glyphe
+        # würde das Symbol sonst zu weit abrücken lassen.
+        rank_right = INDEX_X + ink.x_bearing + ink.width
         self._draw_suit_symbol(
             cr,
             card.suit,
             INDEX_SUIT_SIZE,
-            cx=INDEX_X + advance / 2,
-            cy=INDEX_SUIT_CY,
+            cx=rank_right + INDEX_SUIT_GAP + INDEX_SUIT_SIZE,
+            cy=INDEX_BASELINE - ink.height / 2,
         )
-
-        # Eck-Indizes: Rang oben links und (gedreht) unten rechts, Mittelsymbol
-        # zeichnet _draw_front zuletzt.
 
     def _draw_back(self, cr) -> None:
         """Kartenrücken: einfarbiges Feld mit feiner Innenlinie.
