@@ -14,11 +14,14 @@ import unittest
 from solitude.board_layout import (
     BOARD_DESIGN_HEIGHT,
     BOARD_DESIGN_WIDTH,
+    BOARD_MARGINS,
+    BOARD_PADDING,
     CARD_SCALE,
     DESIGN_OFFSET_BUDGET,
     FACE_DOWN_MIN,
     FACE_DOWN_OFFSET,
     FACE_UP_OFFSET,
+    MIN_WINDOW_WIDTH,
     board_origin,
     offset_budget,
     pile_offsets,
@@ -39,9 +42,9 @@ class TestBoardOrigin(unittest.TestCase):
         self.assertEqual(board_origin(100, CARD_SCALE), (0, 0))
 
     def test_minimum_window_fits_the_board(self):
-        # Mindestfenster 800×600 abzüglich Fenster-Chrome (HeaderBar,
-        # Ränder, Innenabstand) — das Brett passt vollständig hinein
-        viewport_w = 744  # 800 − 2×12 Rand − 2×16 Innenabstand
+        # Mindestfenster abzüglich Fenster-Chrome (HeaderBar, Ränder,
+        # Innenabstand) — das Brett passt vollständig hinein
+        viewport_w = (MIN_WINDOW_WIDTH - 2 * BOARD_MARGINS - 2 * BOARD_PADDING)
         viewport_h = 480  # konservativ: 600 − HeaderBar − Ränder
         board_w = BOARD_DESIGN_WIDTH * CARD_SCALE
         board_h = BOARD_DESIGN_HEIGHT * CARD_SCALE

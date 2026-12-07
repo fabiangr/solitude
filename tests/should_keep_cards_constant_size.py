@@ -20,9 +20,10 @@ from ui_support import (  # noqa: E402
 from solitude.board_layout import (  # noqa: E402
     BOARD_DESIGN_WIDTH,
     CARD_SCALE,
+    MIN_WINDOW_HEIGHT,
+    MIN_WINDOW_WIDTH,
     board_origin,
 )
-from solitude.main import MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH  # noqa: E402
 
 
 class TestCardsKeepConstantSize(UIDragTestCase):

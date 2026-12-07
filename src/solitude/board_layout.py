@@ -24,15 +24,6 @@ if TYPE_CHECKING:
 CARD_WIDTH = 70
 CARD_HEIGHT = 98
 
-# Fester Kartenmaßstab: Kartengröße und Brett hängen NICHT von der
-# Fenstergröße ab (die Karten behalten immer dieselbe Größe). 743/550
-# ist exakt der Maßstab, den die frühere min-fit-Skalierung im
-# Standardfenster 800×600 lieferte: Der sichtbare Bereich ist dort
-# breitenlimitiert — 744 px (800 − 2×12 Rand − 2×16 Innenabstand)
-# abzüglich Rundungspuffer ergibt 743/550 ≈ 1,35. Karten ≈ 94×132 px,
-# Brett ≈ 743×416 px; das Mindestfenster fasst das exakt.
-CARD_SCALE = 743 / 550
-
 COLUMN_GAP = 10  # horizontale Lücke zwischen Spalten
 COLUMN_PITCH = CARD_WIDTH + COLUMN_GAP  # Spaltenraster: Kartenbreite + Lücke
 TABLEAU_TOP = CARD_HEIGHT + 16  # Y-Position der 7 Spielsäulen
@@ -57,6 +48,22 @@ BOARD_DESIGN_HEIGHT = TABLEAU_TOP + 6 * FACE_DOWN_OFFSET + FACE_UP_OFFSET + CARD
 DESIGN_OFFSET_BUDGET = BOARD_DESIGN_HEIGHT - TABLEAU_TOP - CARD_HEIGHT
 
 FIT_SLACK_PX = 1  # Rundungspuffer: gerundete Kartenränder bleiben im Bereich
+
+# Fenster-Chrome (main.py): Mindestfenstergröße ist Default-Größe und
+# Spielbarkeitsgrenze; Rand um das Layout und Innenabstand zum Brett.
+MIN_WINDOW_WIDTH = 800
+MIN_WINDOW_HEIGHT = 600
+BOARD_MARGINS = 12
+BOARD_PADDING = 16
+
+# Fester Kartenmaßstab: Kartengröße und Brett hängen NICHT von der
+# aktuellen Fenstergröße ab (die Karten behalten immer dieselbe Größe).
+# Der Wert ist der Maßstab, den die frühere min-fit-Skalierung im
+# Standardfenster lieferte — dort limitiert die Breite:
+# (800 − 2×12 Rand − 2×16 Innenabstand − Rundungspuffer) / Brettbreite.
+# Karten ≈ 94×132 px, Brett ≈ 743×416 px.
+CARD_SCALE = ((MIN_WINDOW_WIDTH - 2 * BOARD_MARGINS - 2 * BOARD_PADDING
+               - FIT_SLACK_PX) / BOARD_DESIGN_WIDTH)
 
 
 def board_origin(

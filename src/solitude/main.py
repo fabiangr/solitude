@@ -20,8 +20,16 @@ from gi.repository import Gdk, Gtk, Adw, Gio  # noqa: E402  (require_version geh
 
 # Module: ein Importstil — Start über `python -m solitude.main` (siehe README)
 from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-from .board_layout import FACE_UP_OFFSET, pile_offsets
-from .card_widget import CARD_HEIGHT, CARD_WIDTH
+from .board_layout import (
+    BOARD_MARGINS,
+    BOARD_PADDING,
+    CARD_HEIGHT,
+    CARD_WIDTH,
+    FACE_UP_OFFSET,
+    MIN_WINDOW_HEIGHT,
+    MIN_WINDOW_WIDTH,
+    pile_offsets,
+)
 from .board_view import BoardView, DragState
 from .dev_checkout import checkout_root
 from .game import Card, Game, Pile, TableauPile, Waste
@@ -35,22 +43,13 @@ from .settings import (
 from . import design
 
 # ---------------------------------------------------------------------------
-# Fenster-Chrome und Interaktions-Konstanten (Brett-Geometrie: board_layout)
+# Interaktions-Konstanten (Brett- und Fenster-Geometrie: board_layout)
 # ---------------------------------------------------------------------------
-
-BOARD_MARGINS = 12  # Rand um das gesamte Layout
-BOARD_PADDING = 16  # Innenabstand der Spielfeld-Fläche zu den Karten
 
 STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
 DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
 DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
 DROP_GLIDE_SPEED_PX_S = 1500  # Geschwindigkeit, mit der Karten zum Ziel gleiten
-
-# Mindestfenstergröße (auch Default): Darunter bleibt das Spiel nicht
-# spielbar. Die Karten haben mit CARD_SCALE eine feste Größe; das Brett
-# sitzt oben bündig und wird horizontal zentriert.
-MIN_WINDOW_WIDTH = 800
-MIN_WINDOW_HEIGHT = 600
 
 # Response-IDs der Adwaita-Dialoge (Vertrag mit add_response/response-Signal)
 CONFIRM_RESPONSE_YES = "ja"
