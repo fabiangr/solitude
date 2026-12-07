@@ -1,4 +1,4 @@
-# solitude – Solitaire für GNOME (Python/GTK4 + libadwaita)
+# Solitude – Solitaire für GNOME (Python/GTK4 + libadwaita)
 #
 # Die Paket-Version wird aus src/solitude/app_info.py abgeleitet — dort
 # liegt die autoritative App-Identität (APP_ID, APP_NAME, APP_VERSION).

@@ -1,4 +1,4 @@
-"""App-Identität von solitude — die eine autoritative Quelle.
+"""App-Identität von Solitude — die eine autoritative Quelle.
 
 Diese Datei ist bewusst GTK-frei und ohne relative Importe, damit sie
 sowohl als Paketmodul als auch beim direkten Skript-Start ladbar ist.
@@ -11,7 +11,7 @@ wie es GNOME/Flathub für GitHub-Projekte vorsehen.
 """
 
 APP_ID = "io.github.fabiangr.solitude"  # Reverse-DNS zur Repo-URL (APP_WEBSITE)
-APP_NAME = "solitude"
+APP_NAME = "Solitude"
 APP_VERSION = "1.0.0"
 APP_DEVELOPER = "Fabian Grote"
 APP_WEBSITE = "https://github.com/fabiangr/solitude"

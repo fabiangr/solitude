@@ -1,4 +1,4 @@
-# Flatpak-Manifest für solitude (Iteration 7 Teil 2).
+# Flatpak-Manifest für Solitude (Iteration 7 Teil 2).
 #
 # Lokaler Build und Installation:
 #   flatpak-builder --user --install --force-clean flatpak-build io.github.fabiangr.solitude.yml

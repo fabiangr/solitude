@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brett-Ansicht für solitude: Karten-Widgets positionieren und befragen.
+"""Brett-Ansicht für Solitude: Karten-Widgets positionieren und befragen.
 
 Das BoardView-Widget (ein Gtk.Fixed) besitzt die Karten-Einträge, den
 Anzeige-Maßstab und die Schwebekarten eines Drags; es beantwortet

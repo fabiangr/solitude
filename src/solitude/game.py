@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spielmodell für solitude: Karten, Stapel und Klondike-Regeln.
+"""Spielmodell für Solitude: Karten, Stapel und Klondike-Regeln.
 
 Reines Datenmodell ohne GTK-Bezug: Karten und Stapeltypen (Stock,
 Waste, Foundation, TableauPile), die ihre Zugregeln selbst kennen —

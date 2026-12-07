@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brett-Geometrie für solitude: Grundriss, Skalierung und Layout-Berechnung.
+"""Brett-Geometrie für Solitude: Grundriss, Skalierung und Layout-Berechnung.
 
 Reine Berechnung ohne GTK-Bezug: das klassische Klondike-Layout (obere
 Reihe Stock/Waste/Foundations, darunter 7 Spielsäulen), die Säulen-

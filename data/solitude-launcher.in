@@ -1,5 +1,5 @@
 #!@PYTHON@
-# Launcher für solitude – generiert von Meson (data/solitude-launcher.in).
+# Launcher für Solitude – generiert von Meson (data/solitude-launcher.in).
 import sys
 
 from solitude.main import main

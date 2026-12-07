@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cairo-gezeichnetes Karten-Widget für solitude.
+"""Cairo-gezeichnetes Karten-Widget für Solitude.
 
 Zeichnet einzelne Spielkarten in Poker-Proportionen: Papierfläche mit
 abgerundeten Ecken, Rang oben links mit Suit-Symbol darunter, dieselbe

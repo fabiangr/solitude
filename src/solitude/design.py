@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Design-System für solitude: Farbpaletten, Radien und Kontrast-Helfer.
+"""Design-System für Solitude: Farbpaletten, Radien und Kontrast-Helfer.
 
 Eine Quelle für alle Farben der Anwendung. Die beiden Leitpaletten stammen
 aus dem frei zugänglichen Archiv historischer Kombinationen von

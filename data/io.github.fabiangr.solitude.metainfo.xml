@@ -5,11 +5,11 @@
   <id>io.github.fabiangr.solitude</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
-  <name>solitude</name>
+  <name>Solitude</name>
   <summary>Klassisches Klondike-Solitaire für GNOME</summary>
   <description>
     <p>
-      solitude ist ein klassisches Klondike-Solitaire: Sieben Spielsäulen,
+      Solitude ist ein klassisches Klondike-Solitaire: Sieben Spielsäulen,
       vier Zielstapel und ein Nachziehstapel mit Recycling. Karten werden per
       Drag &amp; Drop regelkonform verschoben; ein Doppelklick befördert die
       gefasste Karte direkt auf den passenden Zielstapel. Gewonnen ist, wer

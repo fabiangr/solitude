@@ -1,4 +1,4 @@
-"""solitude – Solitaire für GNOME (Python/GTK4 + libadwaita).
+"""Solitude – Solitaire für GNOME (Python/GTK4 + libadwaita).
 
 Die App-Identität (ID, Name, Version) liegt als autoritative Quelle in
 `app_info.py` und wird von hier re-exportiert.

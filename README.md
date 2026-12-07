@@ -1,4 +1,4 @@
-# solitude
+# Solitude
 
 Klassisches Klondike-Solitaire für den GNOME-Desktop — nativ mit GTK 4 und
 libadwaita nach den GNOME Human Interface Guidelines.

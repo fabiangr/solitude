@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GSettings-Zugriff für solitude.
+"""GSettings-Zugriff für Solitude.
 
 Kapselt Schema-ID, Key-Namen und Fallback-Defaults an einer Stelle:
 `Preferences` bündelt den Zugriff — mit installiertem Schema liest und
