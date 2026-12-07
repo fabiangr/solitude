@@ -1,42 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <!--
-    App-Icon solitude: zwei Karten im Fächer auf dem Filztisch.
-    GNOME-HIG-Stil (128er-Raster, Basislinie y=120): Tiefe über
-    „Top + Front" (dunklere, nach unten versetzte Fläche mit
-    Kanten-Glanz), GNOME-Palette, flache Oberflächen.
+    App-Icon Solitude: Papierkarte auf einem Kartenrücken, beides auf der
+    ruhigen Spielfeld-Fläche des Spiels.
+
+    Stil: GNOME-HIG (128er-Raster, Motiv endet auf der Basislinie y=112,
+    Tiefe über „Top + Front" mit 6 px Saum, flache Farben, Verlauf nur an
+    der Saumkante). Alle Farben stammen aus dem Design-System des Spiels
+    (design.py): Bühne #6B857A, Papier #F3EBDA, Kartenrücken #28362F,
+    Herz #9A2A2A.
   -->
   <defs>
-    <linearGradient id="table-lip" x1="0" y1="14" x2="0" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1e7d52"/>
-      <stop offset="0.05" stop-color="#2a8f60"/>
-      <stop offset="0.1" stop-color="#1e7d52"/>
-      <stop offset="0.9" stop-color="#1e7d52"/>
-      <stop offset="0.95" stop-color="#2a8f60"/>
-      <stop offset="1" stop-color="#1e7d52"/>
+    <linearGradient id="lip" x1="0" y1="14" x2="0" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5F7A6F"/>
+      <stop offset="0.06" stop-color="#546C63"/>
+      <stop offset="1" stop-color="#546C63"/>
     </linearGradient>
   </defs>
 
-  <!-- Tafel: dunklere Front (unser sichtbarer Saum) + Top-Fläche -->
-  <rect x="8" y="14" width="112" height="106" rx="16" fill="url(#table-lip)"/>
-  <rect x="8" y="8" width="112" height="106" rx="16" fill="#26a269"/>
+  <!-- Spielfeld: dunklerer Saum (Front) plus helle Fläche (Top) -->
+  <rect x="8" y="14" width="112" height="104" rx="24" fill="url(#lip)"/>
+  <rect x="8" y="8" width="112" height="104" rx="24" fill="#6B857A"/>
 
-  <!-- Hintere Karte: Kartenrückseite (weißer Rand, dunkelrotes Feld) -->
-  <g transform="rotate(-10 46 57)">
-    <rect x="18" y="22" width="56" height="78" rx="6" fill="#c0bfbc"/>
-    <rect x="18" y="18" width="56" height="78" rx="6" fill="#ffffff"/>
-    <rect x="24" y="24" width="44" height="66" rx="3" fill="#a51d2d"/>
+  <!-- Kartenrücken: einfarbiges Feld mit feiner Innenlinie -->
+  <g transform="rotate(-10 46 56)">
+    <rect x="18" y="24" width="56" height="78" rx="7" fill="#28362F"/>
+    <rect x="23" y="29" width="46" height="68" rx="4"
+          fill="none" stroke="#F3EBDA" stroke-opacity="0.30" stroke-width="1.5"/>
   </g>
 
-  <!-- Vordere Karte: weiße Karte mit großem Herz -->
-  <g transform="rotate(10 78 61)">
-    <rect x="50" y="26" width="56" height="78" rx="6" fill="#c0bfbc"/>
-    <rect x="50" y="22" width="56" height="78" rx="6" fill="#ffffff"/>
-    <!-- Herz: dunklere Fläche als Tiefe, leuchtendes Rot obenauf -->
-    <path transform="translate(80 63)" fill="#c01c28"
-          d="M 0 16 C -6 10 -18 4 -18 -6 C -18 -13 -12.5 -17 -7.5 -17 C -3.5 -17 -1 -14.5 0 -12 C 1 -14.5 3.5 -17 7.5 -17 C 12.5 -17 18 -13 18 -6 C 18 4 6 10 0 16 Z"/>
-    <path transform="translate(78 61)" fill="#ed333b"
+  <!-- Papierkarte mit großem Herz -->
+  <g transform="rotate(10 78 60)">
+    <rect x="50" y="20" width="56" height="78" rx="7"
+          fill="#F3EBDA" stroke="#2B2B2B" stroke-opacity="0.16" stroke-width="1.5"/>
+    <path transform="translate(78 58.5) scale(0.92)" fill="#9A2A2A"
           d="M 0 16 C -6 10 -18 4 -18 -6 C -18 -13 -12.5 -17 -7.5 -17 C -3.5 -17 -1 -14.5 0 -12 C 1 -14.5 3.5 -17 7.5 -17 C 12.5 -17 18 -13 18 -6 C 18 4 6 10 0 16 Z"/>
   </g>
 </svg>
-

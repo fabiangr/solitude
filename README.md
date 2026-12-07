@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="data/icons/hicolor/scalable/apps/io.github.fabiangr.solitude.svg" width="112" height="112" alt="Solitude App-Icon">
+</p>
+
 # Solitude
 
 Klassisches Klondike-Solitaire für den GNOME-Desktop — nativ mit GTK 4 und
@@ -33,6 +37,10 @@ Hell/Dunkel folgt dem System-Theme (`Adw.StyleManager`, live). Karten bleiben in
 beiden Varianten Papier — nur Bühne, leere Plätze und Kartenrücken wechseln. Die
 Kontraste sind per Test abgesichert (Suits ≥ 4.5:1, Karte zu Bühne ≥ 3:1 nach
 WCAG 2.2), Karten und Plätze tragen deutsche Beschriftungen für Screenreader.
+
+Dasselbe Farbsystem trägt das App-Icon
+(`data/icons/hicolor/scalable/apps/…svg`); die Vorschaukarte für GitHub liegt
+in `data/branding/`.
 
 ## Installation & Start
 
