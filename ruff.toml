@@ -7,3 +7,8 @@ target-version = "py312"
 
 [lint]
 select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# PyGObject-Konvention: gi.require_version() muss vor den gi-Importen
+# stehen — Modul-Importe liegen in den App-Modulen deshalb nie ganz oben.
+"src/solitude/*" = ["E402"]

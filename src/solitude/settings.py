@@ -7,9 +7,9 @@ schreibt es Gio.Settings, ohne Schema (z. B. Skript-Start ohne
 Installation) gelten die hier definierten Defaults (müssen mit dem
 Schema in data/io.github.fabiangr.solitude.gschema.xml übereinstimmen).
 
-Für den direkten Skript-Start wird das Schema beim Modul-Import aus
-dem Projekt-Checkout bereitgestellt (_prepare_dev_schema), damit die
-Präferenzen auch ohne Installation bedienbar sind.
+Beim Start aus dem Checkout stellt `prepare_dev_schema` (von main()
+aufgerufen) das Schema aus dem Projektbaum bereit, damit die Präferenzen
+auch ohne Installation bedienbar sind.
 """
 
 import os
@@ -20,10 +20,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-try:
-    from .app_info import APP_ID
-except ImportError:  # direkter Skript-Start: python src/solitude/main.py
-    from app_info import APP_ID
+from .app_info import APP_ID
+from .dev_checkout import checkout_root
 
 KEY_ANIMATE_MOVES = "animate-moves"
 KEY_CONFIRM_NEW_GAME = "confirm-new-game"
@@ -119,24 +117,23 @@ class Preferences:
         self.settings.bind(key, row, "active", Gio.SettingsBindFlags.DEFAULT)
 
 
-def _prepare_dev_schema() -> None:
-    """Direkter Skript-Start: App-Schema aus dem Projekt-Checkout bereitstellen.
+def prepare_dev_schema() -> None:
+    """Start aus dem Checkout: App-Schema aus data/ bereitstellen.
 
     Ohne Meson-Installation kennt GIO das App-Schema nicht — die
-    Einstellungen wären wirkungslos. Liegt die Schema-Datei im Checkout
-    (data/ neben src/), wird sie in ein Temp-Verzeichnis kompiliert und
-    GIO über GSETTINGS_SCHEMA_DIR dorthin gezeigt. GLib liest die
-    Variable lazy beim ersten Schema-Lookup; deshalb läuft das beim
-    Modul-Import, bevor load_settings() aufgerufen wird. Die Dev-Quelle
-    kommt mit Vorrang hinzu — System-Schemata und Tests, die die
-    Variable selbst setzen (ui_support), bleiben unberührt.
+    Einstellungen wären wirkungslos. Im Checkout (dev_checkout) wird
+    die Schema-Datei in ein Temp-Verzeichnis kompiliert und GIO über
+    GSETTINGS_SCHEMA_DIR dorthin gezeigt. Muss vor dem ersten
+    Schema-Lookup laufen (GLib cached die Quelle) — main() ruft die
+    Funktion deshalb zu Beginn. Eine bereits gesetzte Variable (Tests,
+    Installation) bleibt unberührt.
     """
     if os.environ.get("GSETTINGS_SCHEMA_DIR"):
         return
-    module_path = Path(__file__).resolve()
-    if module_path.parents[1].name != "src":
+    root = checkout_root()
+    if root is None:
         return  # installiertes Paket — Schema kommt aus der System-Quelle
-    schema_xml = module_path.parents[2] / "data" / f"{APP_ID}.gschema.xml"
+    schema_xml = root / "data" / f"{APP_ID}.gschema.xml"
     if not schema_xml.is_file():
         return
     compiler = shutil.which("glib-compile-schemas")
@@ -158,8 +155,3 @@ def _prepare_dev_schema() -> None:
     except (OSError, subprocess.SubprocessError):
         return
     os.environ["GSETTINGS_SCHEMA_DIR"] = str(target)
-
-
-# Beim Import ausführen — später gesetzt wäre GSETTINGS_SCHEMA_DIR
-# wirkungslos (GLib cached die Schema-Quelle beim ersten Lookup).
-_prepare_dev_schema()

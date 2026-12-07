@@ -9,7 +9,6 @@ in game.py. Das Fenster liest das Modell und rendert es per CardWidget
 import math
 import time
 from collections.abc import Callable
-from pathlib import Path
 
 import gi
 
@@ -19,33 +18,21 @@ gi.require_version('Adw', '1')
 
 from gi.repository import Gdk, Gtk, Adw, Gio  # noqa: E402  (require_version geht voraus)
 
-# Module: als installiertes Paket relativ, beim Skript-Start direkt
-try:
-    from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-    from .board_layout import FACE_UP_OFFSET, pile_offsets
-    from .card_widget import CARD_HEIGHT, CARD_WIDTH
-    from .board_view import BoardView, DragState
-    from .game import Card, Game, Pile, TableauPile, Waste
-    from .glide import Glide
-    from .settings import (
-        KEY_ANIMATE_MOVES,
-        KEY_CONFIRM_NEW_GAME,
-        Preferences,
-    )
-    from . import design
-except ImportError:  # direkter Skript-Start: python src/solitude/main.py
-    from app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
-    from board_layout import FACE_UP_OFFSET, pile_offsets
-    from card_widget import CARD_HEIGHT, CARD_WIDTH
-    from board_view import BoardView, DragState
-    from game import Card, Game, Pile, TableauPile, Waste
-    from glide import Glide
-    from settings import (
-        KEY_ANIMATE_MOVES,
-        KEY_CONFIRM_NEW_GAME,
-        Preferences,
-    )
-    import design
+# Module: ein Importstil — Start über `python -m solitude.main` (siehe README)
+from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
+from .board_layout import FACE_UP_OFFSET, pile_offsets
+from .card_widget import CARD_HEIGHT, CARD_WIDTH
+from .board_view import BoardView, DragState
+from .dev_checkout import checkout_root
+from .game import Card, Game, Pile, TableauPile, Waste
+from .glide import Glide
+from .settings import (
+    KEY_ANIMATE_MOVES,
+    KEY_CONFIRM_NEW_GAME,
+    Preferences,
+    prepare_dev_schema,
+)
+from . import design
 
 # ---------------------------------------------------------------------------
 # Fenster-Chrome und Interaktions-Konstanten (Brett-Geometrie: board_layout)
@@ -140,24 +127,24 @@ class SolitudeApp(Adw.Application):
             win.present()
 
     def _register_dev_icons(self) -> None:
-        """Direkter Skript-Start: App-Icon aus dem Checkout auffindbar machen.
+        """Start aus dem Checkout: App-Icon aus data/ auffindbar machen.
 
         Installiert liegt das Icon unter share/icons/hicolor; ohne Meson-
         Installation kennt Gtk.IconTheme es nicht — der Info-Dialog bliebe
-        dann ohne Bild. Liegt data/icons im Projekt-Checkout, kommt der
-        Pfad einmalig VOR die bestehenden Suchpfade — eine Ergänzung wie
-        beim Schema-Fallback in settings.py, kein Ersatz für die
-        Installation. Der Vorrang ist Absicht: Sonst gewinnt eine ältere
-        Installation (z. B. der Flatpak-Export in XDG_DATA_DIRS) und der
-        Info-Dialog zeigte beim Entwickeln das alte Icon.
+        dann ohne Bild. Im Checkout (dev_checkout) kommt data/icons
+        einmalig VOR die bestehenden Suchpfade — eine Ergänzung wie beim
+        Schema-Fallback in settings.py, kein Ersatz für die Installation.
+        Der Vorrang ist Absicht: Sonst gewinnt eine ältere Installation
+        (z. B. der Flatpak-Export in XDG_DATA_DIRS) und der Info-Dialog
+        zeigte beim Entwickeln das alte Icon.
         """
         if self._dev_icons_registered:
             return
         self._dev_icons_registered = True
-        module_path = Path(__file__).resolve()
-        if module_path.parents[1].name != "src":
+        root = checkout_root()
+        if root is None:
             return  # installiertes Paket — Icon kommt aus der System-Quelle
-        icons_dir = module_path.parents[2] / "data" / "icons"
+        icons_dir = root / "data" / "icons"
         if not icons_dir.is_dir():
             return
         display = Gdk.Display.get_default()
@@ -757,6 +744,7 @@ class MainWindow(Gtk.Window):
 
 def main() -> int:
     """Einstiegspunkt: gibt den Exit-Code der Anwendung zurück."""
+    prepare_dev_schema()  # Checkout-Start: Schema aus data/ bereitstellen
     app = SolitudeApp()
     return app.run()
 

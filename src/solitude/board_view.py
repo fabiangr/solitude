@@ -20,32 +20,18 @@ gi.require_version('Gtk', '4.0')
 
 from gi.repository import Gdk, Gtk  # noqa: E402  (require_version geht voraus)
 
-try:
-    from .board_layout import (
-        CARD_HEIGHT,
-        CARD_SCALE,
-        CARD_WIDTH,
-        DESIGN_OFFSET_BUDGET,
-        board_origin,
-        iter_positions,
-        offset_budget,
-        position_of,
-    )
-    from .card_widget import CardWidget
-    from . import design
-except ImportError:  # direkter Skript-Start: python src/solitude/main.py
-    from board_layout import (
-        CARD_HEIGHT,
-        CARD_SCALE,
-        CARD_WIDTH,
-        DESIGN_OFFSET_BUDGET,
-        board_origin,
-        iter_positions,
-        offset_budget,
-        position_of,
-    )
-    from card_widget import CardWidget
-    import design
+from .board_layout import (
+    CARD_HEIGHT,
+    CARD_SCALE,
+    CARD_WIDTH,
+    DESIGN_OFFSET_BUDGET,
+    board_origin,
+    iter_positions,
+    offset_budget,
+    position_of,
+)
+from .card_widget import CardWidget
+from . import design
 
 if TYPE_CHECKING:
     from .game import Card, Game, Pile

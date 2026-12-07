@@ -29,12 +29,8 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk  # noqa: E402  (gi.require_version geht voraus)
 import cairo  # noqa: E402
 
-try:
-    from .board_layout import CARD_HEIGHT, CARD_WIDTH
-    from . import design
-except ImportError:  # direkter Skript-Start: python src/solitude/main.py
-    from board_layout import CARD_HEIGHT, CARD_WIDTH  # noqa: E402
-    import design  # noqa: E402
+from .board_layout import CARD_HEIGHT, CARD_WIDTH
+from . import design
 
 if TYPE_CHECKING:
     from .game import Card
