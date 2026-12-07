@@ -261,8 +261,8 @@ class MainWindow(Gtk.Window):
 
     @staticmethod
     def _build_new_game_button() -> Gtk.Button:
-        """Primäraktion „Neu“, gebunden an die App-Action (Strg+N)."""
-        new_button = Gtk.Button(label="Neu")
+        """Primäraktion „Neues Spiel“, gebunden an die App-Action (Strg+N)."""
+        new_button = Gtk.Button(label="Neues Spiel")
         # GNOME-Pattern: Button löst die App-Action aus statt eines Signals
         new_button.set_action_name("app.new-game")
         new_button.set_tooltip_text("Neues Spiel beginnen (Strg+N)")
