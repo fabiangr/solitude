@@ -61,7 +61,13 @@ sudo dnf install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 glib2-d
 ### Direkt aus dem Checkout
 
 ```bash
-source .venv/bin/activate            # falls vorhanden, sonst überspringen
+source .venv/bin/activate   # falls vorhanden, sonst überspringen
+python src/solitude/main.py
+```
+
+Alternativ als Modul (kanonischer Weg):
+
+```bash
 PYTHONPATH=src python -m solitude.main
 ```
 

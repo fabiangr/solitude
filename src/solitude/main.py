@@ -6,6 +6,16 @@ in game.py. Das Fenster liest das Modell und rendert es per CardWidget
 (card_widget.py); Gesten und Züge steuert der DragController (drag.py).
 """
 
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    # Direkter Skript-Start (python src/solitude/main.py): Paketkontext
+    # herstellen, damit die relativen Importe greifen (PEP 366). Der
+    # kanonische Start bleibt `python -m solitude.main` (siehe README).
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    __package__ = "solitude"
+
 import gi
 
 gi.require_version('Gtk', '4.0')
