@@ -1,8 +1,8 @@
 """Gemeinsame Helfer für die Spielmechanik-Tests (GTK-frei).
 
-Jeder Testfall liegt in einer eigenen Datei tests/should_*.py. Ausführen:
+Die Testfälle liegen in thematischen Dateien tests/should_*.py. Ausführen:
 
-    python tests/run_parallel.py        (parallel, Default: alle Kerne)
+    python tests/run_parallel.py        (parallel, Default: min(Kerne, 4))
     python -m unittest discover -s tests -p 'should_*.py'   (sequenziell)
 oder
     meson test -C build

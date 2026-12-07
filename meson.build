@@ -92,7 +92,7 @@ install_data(
 )
 
 # Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige).
-# Jeder Testfall liegt in einer eigenen Datei tests/should_<beschreibung>.py
+# Die Testfälle liegen in thematischen Dateien tests/should_<thema>.py
 # und wird vom parallelen Runner auf Worker-Prozesse verteilt. Neue should_*-
 # Dateien werden zur Laufzeit erkannt — kein Reconfigure nötig.
 test(
@@ -104,14 +104,22 @@ test(
   timeout: 120,
 )
 
-# Lint mit ruff, falls installiert (z. B. in .venv) — sonst wird der
-# Test bewusst übersprungen statt zu fehlschlagen. Regeln: ruff.toml.
+# Lint mit ruff — sichtbar im PATH oder als Modul der Meson-Python-
+# Installation (aktive .venv); sonst wird der Test bewusst übersprungen
+# statt zu fehlschlagen. Regeln: ruff.toml.
 ruff = find_program('ruff', required: false)
 if ruff.found()
   test(
     'lint',
     ruff,
     args: ['check', 'src', 'tests'],
+    workdir: meson.project_source_root(),
+  )
+elif run_command(py, '-m', 'ruff', '--version', check: false).returncode() == 0
+  test(
+    'lint',
+    py,
+    args: ['-m', 'ruff', 'check', 'src', 'tests'],
     workdir: meson.project_source_root(),
   )
 endif
