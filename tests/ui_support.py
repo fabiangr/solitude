@@ -95,11 +95,13 @@ def await_gsettings(check, timeout_ms: int = 2000) -> bool:
     return False
 
 
-def await_condition(check, timeout_ms: int = 2000) -> bool:
+def await_condition(check, timeout_ms: int = 4000) -> bool:
     """Pollt, bis `check()` zutrifft (Main-Context iterieren, bis Timeout).
 
     Für asynchron wirkende GTK-Phänomene im Test — z. B. das über die
-    Frame-Clock laufende Gleiten, dessen Ticks unter Last später kommen.
+    Frame-Clock laufende Gleiten oder Resize-Roundtrips. Der großzügige
+    Timeout trägt die Parallel-Last: Unter hoher Systemlast kommen
+    Frame-Ticks später, ohne dass ein Testfehler vorliegt.
     """
     deadline = GLib.get_monotonic_time() + timeout_ms * 1000
     while GLib.get_monotonic_time() < deadline:
@@ -185,6 +187,43 @@ class UIDragTestCase(unittest.TestCase):
         return self.win.board.pixel_position(
             x + CARD_WIDTH / 2, y + CARD_HEIGHT / 2
         )
+
+    def _viewport(self):
+        """Sichtbarer Spielbereich (das Brett füllt den Viewport)."""
+        return self.win.game_area.get_child()
+
+    def _assert_board_in_viewport(self):
+        """Alle Karten-Einträge liegen vollständig im sichtbaren Bereich."""
+        vp = self._viewport()
+        for widget, x, y, _pile in self.win.board.entries:
+            px, py = self.win.board.pixel_position(x, y)
+            self.assertLessEqual(
+                px + round(CARD_WIDTH * self.win.board.scale), vp.get_width()
+            )
+            self.assertLessEqual(
+                py + round(CARD_HEIGHT * self.win.board.scale), vp.get_height()
+            )
+
+    def _drag_to(self, source, target):
+        """Zieht die oberste Karte von `source` auf `target`."""
+        px, py = self._center(self._top_entry(source))
+        tx, ty = self._center(self._top_entry(target))
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, tx - px, ty - py)
+        self.win._on_drag_end(None, tx - px, ty - py)
+
+    def _drag_to_foundation(self, source):
+        """Zieht die oberste Karte Richtung ersten Foundation-Slot.
+
+        Führt nur begin + update aus und gibt den Drag-Offset (dx, dy)
+        zurück — der Aufrufer beendet den Drag mit `_on_drag_end` selbst.
+        """
+        px, py = self._center(self._top_entry(source))
+        dx = 3 * COLUMN_PITCH * self.win.board.scale
+        dy = (60 - TABLEAU_TOP) * self.win.board.scale
+        self.win._on_drag_begin(None, px, py)
+        self.win._on_drag_update(None, dx, dy)
+        return dx, dy
 
     def _drag(self, pile, dx: float, dy: float) -> None:
         """Simuliert Greifen der obersten Karte und Loslassen mit Offset."""

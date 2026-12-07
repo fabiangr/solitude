@@ -11,47 +11,26 @@ from solitude import design
 
 
 class TestCardColorsStayReadable(unittest.TestCase):
-    def test_suit_colors_reach_text_contrast_on_paper(self):
+    def test_palette_meets_contrast_thresholds(self):
+        """Suits sind Text (4.5:1), Karte, Rücken und Ring sind Flächen (3:1)."""
+        thresholds = (
+            # (Vordergrund, Hintergrund, Mindestkontrast)
+            ("suit_red_rgb", "card_face_rgb", 4.5),
+            ("suit_black_rgb", "card_face_rgb", 4.5),
+            ("card_face_rgb", "board_rgb", 3.0),
+            ("back_field_rgb", "board_rgb", 3.0),
+            ("accent_rgb", "card_face_rgb", 3.0),
+        )
         for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
-            with self.subTest(theme=theme):
-                self.assertGreaterEqual(
-                    design.contrast_ratio(
-                        palette.suit_red_rgb, palette.card_face_rgb
-                    ), 4.5
-                )
-                self.assertGreaterEqual(
-                    design.contrast_ratio(
-                        palette.suit_black_rgb, palette.card_face_rgb
-                    ), 4.5
-                )
-
-    def test_cards_stand_out_from_board(self):
-        for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
-            with self.subTest(theme=theme):
-                self.assertGreaterEqual(
-                    design.contrast_ratio(
-                        palette.card_face_rgb, palette.board_rgb
-                    ), 3.0
-                )
-
-    def test_card_back_stands_out_from_board(self):
-        for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
-            with self.subTest(theme=theme):
-                self.assertGreaterEqual(
-                    design.contrast_ratio(
-                        palette.back_field_rgb, palette.board_rgb
-                    ), 3.0
-                )
-
-    def test_accent_ring_is_visible_on_paper(self):
-        """Der Ring ums Ablageziel ist ein Flächen-Signal (3:1 zu Papier)."""
-        for theme, palette in (("hell", design.LIGHT), ("dunkel", design.DARK)):
-            with self.subTest(theme=theme):
-                self.assertGreaterEqual(
-                    design.contrast_ratio(
-                        palette.accent_rgb, palette.card_face_rgb
-                    ), 3.0
-                )
+            for foreground, background, minimum in thresholds:
+                with self.subTest(theme=theme, pair=foreground):
+                    self.assertGreaterEqual(
+                        design.contrast_ratio(
+                            getattr(palette, foreground),
+                            getattr(palette, background),
+                        ),
+                        minimum,
+                    )
 
     def test_cards_stay_paper_in_both_themes(self):
         """Nur die Bühne wechselt: Karten behalten Papier und Suit-Farben."""

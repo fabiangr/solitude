@@ -53,16 +53,6 @@ class TestEntryLabels(UIDragTestCase):
         self._drag_to(game.tableau[0], game.tableau[1])
         self.assertIn("Reihe 2", self._label(game.tableau[1]))
 
-    def _drag_to(self, source, target):
-        """Zieht die oberste Karte von `source` regelkonform auf `target`."""
-        entry = self._top_entry(source)
-        px, py = self._center(entry)
-        target_entry = self._top_entry(target)
-        tx, ty = self._center(target_entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, tx - px, ty - py)
-        self.win._on_drag_end(None, tx - px, ty - py)
-
 
 if __name__ == "__main__":
     unittest.main()

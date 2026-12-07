@@ -27,24 +27,10 @@ from solitude.board_layout import (  # noqa: E402
 
 
 class TestCardsKeepConstantSize(UIDragTestCase):
-    def _viewport(self):
-        return self.win.game_area.get_child()
-
     def _card_size(self):
         """Angezeigte Pixelgröße des ersten Karten-Widgets."""
         widget = self.win.board.entries[0][0]
         return widget.get_width(), widget.get_height()
-
-    def _assert_board_fits(self):
-        vp = self._viewport()
-        for widget, x, y, _pile in self.win.board.entries:
-            px, py = self.win.board.pixel_position(x, y)
-            self.assertLessEqual(
-                px + round(CARD_WIDTH * self.win.board.scale), vp.get_width()
-            )
-            self.assertLessEqual(
-                py + round(CARD_HEIGHT * self.win.board.scale), vp.get_height()
-            )
 
     def test_window_resize_keeps_card_size(self):
         before_scale = self.win.board.scale
@@ -63,24 +49,18 @@ class TestCardsKeepConstantSize(UIDragTestCase):
             self._card_size(),
             (round(CARD_WIDTH * CARD_SCALE), round(CARD_HEIGHT * CARD_SCALE)),
         )
-        self._assert_board_fits()
+        self._assert_board_in_viewport()
 
-    def test_shrinking_window_keeps_card_size(self):
-        start_origin = self.win.board.origin
-        self.win.set_default_size(1400, 900)
-        if not await_condition(lambda: self.win.board.origin != start_origin):
-            self.skipTest("Fenstergröße nicht programmierbar änderbar")
-        big_origin = self.win.board.origin
-        size = self._card_size()
         # zurück auf die Mindestgröße: das Brett rückt wieder, Karten bleiben
+        big_origin = self.win.board.origin
         self.win.set_default_size(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         self.assertTrue(
             await_condition(lambda: self.win.board.origin != big_origin),
             "Nach dem Verkleinern muss sich das Brett wieder neu zentrieren",
         )
         self.assertAlmostEqual(self.win.board.scale, CARD_SCALE)
-        self.assertEqual(self._card_size(), size)
-        self._assert_board_fits()
+        self.assertEqual(self._card_size(), before_size)
+        self._assert_board_in_viewport()
 
     def test_board_is_centered_and_top_aligned(self):
         vp = self._viewport()
@@ -105,7 +85,7 @@ class TestCardsKeepConstantSize(UIDragTestCase):
         # unter die Mindestgröße wird das Fenster nicht verkleinert
         self.assertGreaterEqual(self.win.get_width(), MIN_WINDOW_WIDTH)
         self.assertGreaterEqual(self.win.get_height(), MIN_WINDOW_HEIGHT)
-        self._assert_board_fits()
+        self._assert_board_in_viewport()
 
 
 if __name__ == "__main__":

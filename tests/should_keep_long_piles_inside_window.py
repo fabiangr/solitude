@@ -13,8 +13,6 @@ import unittest
 from gi.repository import Gtk  # noqa: E402  (ui_support lädt die Bindings)
 
 from ui_support import (  # noqa: E402
-    CARD_WIDTH,
-    CARD_HEIGHT,
     UIDragTestCase,
     await_condition,
     card,
@@ -49,28 +47,15 @@ class TestLongPilesStayInside(UIDragTestCase):
                 return below[2] - above[2]
         self.fail("Säule hat keine zwei offenen Karten")
 
-    def _assert_board_fits_visible_area(self):
-        vp = self.win.game_area.get_child()
-        for widget, x, y, _pile in self.win.board.entries:
-            px, py = self.win.board.pixel_position(x, y)
-            self.assertLessEqual(
-                px + round(CARD_WIDTH * self.win.board.scale), vp.get_width(),
-                "Karte ragt rechts über den sichtbaren Bereich hinaus",
-            )
-            self.assertLessEqual(
-                py + round(CARD_HEIGHT * self.win.board.scale), vp.get_height(),
-                "Karte ragt unten über den sichtbaren Bereich hinaus",
-            )
-
     def test_classic_layout_fits_visible_area(self):
         self.win.game.new_game()
         self.win.refresh_ui()
         self._pump(80)
-        self._assert_board_fits_visible_area()
+        self._assert_board_in_viewport()
 
     def test_grown_pile_stays_within_visible_area(self):
         self._build_long_pile(face_down=6, open_count=13)  # 19 Karten
-        self._assert_board_fits_visible_area()
+        self._assert_board_in_viewport()
 
     def test_squeezed_pile_squeezes_hidden_cards_harder(self):
         pile = self._build_long_pile(face_down=6, open_count=13)
@@ -89,7 +74,7 @@ class TestLongPilesStayInside(UIDragTestCase):
 
     def test_window_growth_relaxes_squeezed_pile(self):
         pile = self._build_long_pile(face_down=6, open_count=13)
-        vp = self.win.game_area.get_child()
+        vp = self._viewport()
         before = self._open_gap(pile)
         # Gleiche Breite, mehr Höhe: der zusätzliche Platz muss den
         # Versatz der gestauchten Säule entspannen. Die Größe kommt über
@@ -105,7 +90,7 @@ class TestLongPilesStayInside(UIDragTestCase):
         self.assertAlmostEqual(
             self._open_gap(pile), pile_offsets(6, 13, budget)[1], places=9,
         )
-        self._assert_board_fits_visible_area()
+        self._assert_board_in_viewport()
 
     def test_cards_keep_constant_scale(self):
         before = self.win.board.scale

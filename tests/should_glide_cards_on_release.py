@@ -6,13 +6,7 @@ ein Brett-Neuaufbau schließt das Gleiten sofort ab.
 """
 import unittest
 
-from ui_support import (  # noqa: E402
-    COLUMN_PITCH,
-    TABLEAU_TOP,
-    UIDragTestCase,
-    await_condition,
-    card,
-)
+from ui_support import UIDragTestCase, await_condition, card  # noqa: E402
 
 
 class TestGlideOnRelease(UIDragTestCase):
@@ -20,18 +14,17 @@ class TestGlideOnRelease(UIDragTestCase):
         super().setUp()
         self.win._glide_speed = 500  # moderat: Gleiten sichtbar, endet zügig
 
+    def _drop_on_first_foundation(self, source):
+        """Zieht die oberste Karte von `source` über den ersten Foundation-Slot."""
+        dx, dy = self._drag_to_foundation(source)
+        self.win._on_drag_end(None, dx, dy)
+
     def test_dropped_card_glides_to_target(self):
         game = self.win.game
         game.tableau[0].add(card("♠", "A"))
         self._rebuild()
 
-        entry = self._top_entry(game.tableau[0])
-        px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win.board.scale
-        dy = (60 - TABLEAU_TOP) * self.win.board.scale
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self._drop_on_first_foundation(game.tableau[0])
 
         # Modell sofort aktualisiert, Brett zeigt aber noch den Stand vor dem Drop
         self.assertIs(game.foundations[0].top().rank, "A")
@@ -107,13 +100,8 @@ class TestGlideOnRelease(UIDragTestCase):
         game = self.win.game
         game.tableau[0].add(card("♠", "A"))
         self._rebuild()
-        entry = self._top_entry(game.tableau[0])
-        px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win.board.scale
-        dy = (60 - TABLEAU_TOP) * self.win.board.scale
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        px, py = self._center(self._top_entry(game.tableau[0]))
+        self._drop_on_first_foundation(game.tableau[0])
         assert self.win._glide is not None
 
         # sofortiger nächster Press schließt das Gleiten abrupt ab
@@ -130,13 +118,7 @@ class TestGlideOnRelease(UIDragTestCase):
         game = self.win.game
         game.tableau[0].add(card("♠", "A"))
         self._rebuild()
-        entry = self._top_entry(game.tableau[0])
-        px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win.board.scale
-        dy = (60 - TABLEAU_TOP) * self.win.board.scale
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self._drop_on_first_foundation(game.tableau[0])
         assert self.win._glide is not None
 
         # z. B. „Neues Spiel“: Brett-Neuaufbau verwirft das laufende Gleiten

@@ -6,21 +6,12 @@ Markierung endet mit dem Zug.
 """
 import unittest
 
-from ui_support import COLUMN_PITCH, TABLEAU_TOP, UIDragTestCase, card
+from ui_support import UIDragTestCase, card
 
 
 class TestDropTargetHighlight(UIDragTestCase):
     def _highlighted(self):
         return [entry[3] for entry in self.win.board.entries if entry[0].highlight]
-
-    def _drag_to_foundation(self, source):
-        entry = self._top_entry(source)
-        px, py = self._center(entry)
-        dx = 3 * COLUMN_PITCH * self.win.board.scale
-        dy = (60 - TABLEAU_TOP) * self.win.board.scale
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        return dx, dy
 
     def test_valid_target_is_highlighted_while_dragging(self):
         game = self.win.game

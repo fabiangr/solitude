@@ -24,6 +24,10 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = TESTS_DIR.parent
 WORKER_TIMEOUT_S = 240
+# Obergrenze für die automatisch gewählte Worker-Zahl: Die UI-Tests sind
+# frame-clock-getrieben — zu viele parallele Fenster erzeugen Last und
+# damit Timing-Flakiness statt Durchsatz.
+MAX_DEFAULT_WORKERS = 4
 
 
 def collect_test_ids() -> list[str]:
@@ -87,8 +91,8 @@ def main() -> int:
         "-j",
         "--jobs",
         type=int,
-        default=os.cpu_count() or 4,
-        help="Anzahl paralleler Worker (Default: CPU-Kerne)",
+        default=min(os.cpu_count() or 4, MAX_DEFAULT_WORKERS),
+        help=f"Anzahl paralleler Worker (Default: min(Kerne, {MAX_DEFAULT_WORKERS}))",
     )
     args = parser.parse_args()
 
