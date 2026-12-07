@@ -30,9 +30,21 @@ WORKER_TIMEOUT_S = 240
 MAX_DEFAULT_WORKERS = 4
 
 
+SUPPORT_MODULES = {"helpers", "ui_support", "run_parallel"}
+# Präfix der Testmethoden (Konvention: should_<erwartetes Verhalten>)
+TEST_METHOD_PREFIX = "should_"
+
+
 def collect_test_ids() -> list[str]:
-    """Alle Test-IDs aus tests/should_*.py einsammeln, ohne sie auszuführen."""
-    suite = unittest.TestLoader().discover(str(TESTS_DIR), pattern="should_*.py")
+    """Alle Test-IDs aus tests/*.py einsammeln, ohne sie auszuführen.
+
+    Die Hilfs-Module (helpers, ui_support, run_parallel) liefern keine
+    Tests und werden herausgefiltert. Der Loader muss das Methoden-
+    Präfix kennen, sonst findet er keine `should_*`-Testmethoden.
+    """
+    loader = unittest.TestLoader()
+    loader.testMethodPrefix = TEST_METHOD_PREFIX
+    suite = loader.discover(str(TESTS_DIR), pattern="*.py")
     ids: list[str] = []
 
     def walk(node: unittest.TestSuite) -> None:
@@ -40,7 +52,9 @@ def collect_test_ids() -> list[str]:
             if isinstance(item, unittest.TestSuite):
                 walk(item)
             else:
-                ids.append(item.id())
+                module = item.id().split(".", 1)[0]
+                if module not in SUPPORT_MODULES:
+                    ids.append(item.id())
 
     walk(suite)
     return ids

@@ -1,9 +1,11 @@
 """Gemeinsame Helfer für die Spielmechanik-Tests (GTK-frei).
 
-Die Testfälle liegen in thematischen Dateien tests/should_*.py. Ausführen:
+Die Testfälle liegen in thematischen Dateien tests/<thema>.py; die
+Testmethoden tragen das Präfix `should_` (Konvention siehe
+run_parallel.TEST_METHOD_PREFIX). Ausführen:
 
     python tests/run_parallel.py        (parallel, Default: min(Kerne, 4))
-    python -m unittest discover -s tests -p 'should_*.py'   (sequenziell)
+    python tests/run_parallel.py -j 1   (sequenziell)
 oder
     meson test -C build
 """

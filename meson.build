@@ -92,9 +92,10 @@ install_data(
 )
 
 # Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige).
-# Die Testfälle liegen in thematischen Dateien tests/should_<thema>.py
-# und wird vom parallelen Runner auf Worker-Prozesse verteilt. Neue should_*-
-# Dateien werden zur Laufzeit erkannt — kein Reconfigure nötig.
+# Die Testfälle liegen in thematischen Dateien tests/<thema>.py; die
+# Testmethoden tragen das Präfix should_<erwartetes Verhalten> (Konvention:
+# run_parallel.TEST_METHOD_PREFIX). Neue Testdateien werden zur Laufzeit
+# erkannt — kein Reconfigure nötig.
 test(
   'spielmechanik',
   py,
