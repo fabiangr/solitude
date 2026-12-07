@@ -28,10 +28,8 @@ def clear_table(game: Game) -> None:
 
 
 def fresh_game() -> Game:
-    """Neues Spiel mit geleerten Stapeln für deterministische Tests."""
-    game = Game()
-    clear_table(game)
-    return game
+    """Leeres Spiel ohne Austeilen für deterministische Tests."""
+    return Game(deal=False)
 
 
 def card(suit: str, rank: str, face_up: bool = True) -> Card:

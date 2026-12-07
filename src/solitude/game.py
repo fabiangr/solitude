@@ -162,6 +162,8 @@ class Pile:
 
     def remove_tail(self, cards: list[Card]) -> bool:
         """Entfernt `cards`, wenn sie exakt am Stapelende liegen; sonst False."""
+        if not cards:
+            return False  # leere Liste: nichts zu entfernen
         if list(self)[-len(cards):] != list(cards):
             return False
         self.take_last(len(cards))
@@ -246,14 +248,21 @@ class TableauPile(Pile):
 
 
 class Game:
-    """Kompletter Spielzustand: Stock, Waste, 4 Foundations, 7 Tableau."""
+    """Kompletter Spielzustand: Stock, Waste, 4 Foundations, 7 Tableau.
+
+    Die Methoden dieser Fassade sind das Vokabular der Spielmechanik
+    (ziehen, aufnehmen, ablegen, aufdecken, zurücklegen): UI und Tests
+    rufen ausschließlich sie auf — die Einzelregeln liegen in den
+    Stapeltypen und bleiben hinter diesem Protokoll.
+    """
 
     FOUNDATION_COUNT = 4
     TABLEAU_COUNT = 7
     SUITS = SUITS
     RANKS = RANKS
 
-    def __init__(self):
+    def __init__(self, *, deal: bool = True):
+        """Legt die Stapel an; `deal=False` startet mit leerem Brett (Tests)."""
         self.stock = Stock()
         self.waste = Waste()
         self.foundations: list[Foundation] = [
@@ -262,7 +271,8 @@ class Game:
         self.tableau: list[TableauPile] = [
             TableauPile() for _ in range(self.TABLEAU_COUNT)
         ]
-        self.new_game()
+        if deal:
+            self.new_game()
 
     def new_game(self) -> None:
         """Mischt neu und teilt die klassische Klondike-Aufteilung aus.
