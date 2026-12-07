@@ -50,6 +50,8 @@ CENTER_SUIT_ALPHA = 0.85
 
 BACK_INSET = 5         # Abstand des Rückenfelds vom Kartenrand
 BACK_LINE_INSET = 3    # Abstand der Innenlinie vom Feldrand
+BACK_RADIUS = design.RADIUS_CARD - 2       # Eckenradius des Rückenfelds
+BACK_LINE_RADIUS = design.RADIUS_CARD - 4  # Eckenradius der Innenlinie
 
 SLOT_BORDER_WIDTH = 1.5
 SLOT_DASH = (5, 4)     # Strich-/Lückenlänge des Slot-Rands
@@ -219,7 +221,7 @@ class CardWidget(Gtk.DrawingArea):
         self._rounded_rect(
             cr, BACK_INSET, BACK_INSET,
             CARD_WIDTH - 2 * BACK_INSET, CARD_HEIGHT - 2 * BACK_INSET,
-            design.RADIUS_CARD - 2,
+            BACK_RADIUS,
         )
         cr.set_source_rgb(*palette.back_field_rgb)
         cr.fill()
@@ -227,7 +229,7 @@ class CardWidget(Gtk.DrawingArea):
             cr, BACK_INSET + BACK_LINE_INSET, BACK_INSET + BACK_LINE_INSET,
             CARD_WIDTH - 2 * (BACK_INSET + BACK_LINE_INSET),
             CARD_HEIGHT - 2 * (BACK_INSET + BACK_LINE_INSET),
-            design.RADIUS_CARD - 4,
+            BACK_LINE_RADIUS,
         )
         cr.set_source_rgba(*palette.back_line_rgb, palette.back_line_alpha)
         cr.set_line_width(1)

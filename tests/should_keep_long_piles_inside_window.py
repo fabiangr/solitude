@@ -8,8 +8,6 @@ Abstände wieder hineinpassen. Der Karten-Maßstab ist mit CARD_SCALE
 fest: Weder Säulenlänge noch Fenstergröße ändern die Kartengröße.
 Das Spielfeld zeichnet niemals Scrollbalken (EXTERNAL-Richtlinie).
 """
-from __future__ import annotations
-
 import unittest
 
 from gi.repository import Gtk  # noqa: E402  (ui_support lädt die Bindings)
