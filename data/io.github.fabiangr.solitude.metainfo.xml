@@ -18,7 +18,7 @@
     <p>
       Natives GNOME-Erlebnis auf Basis von GTK 4 und libadwaita: HIG-konforme
       Dialoge, Tastenkürzel (Strg+N für ein neues Spiel, Strg+Komma für die
-      Einstellungen) und Karten, die sich der Fenstergröße anpassen. Die
+      Einstellungen) und Karten in fester, immer gleicher Größe. Die
       Einstellungen (Fenstergröße, Kartenanimation, Rückfrage vor einem neuen
       Spiel) werden über GSettings dauerhaft gespeichert.
     </p>
