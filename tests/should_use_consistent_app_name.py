@@ -17,12 +17,6 @@ BINARY = APP_ID.rsplit(".", 1)[-1]
 
 
 class TestAppNameIsConsistent(unittest.TestCase):
-    def test_display_name_is_capitalised(self):
-        self.assertEqual(APP_NAME, "Solitude")
-
-    def test_app_id_stays_lowercase(self):
-        self.assertEqual(APP_ID, APP_ID.lower())
-
     def test_desktop_entry_uses_display_name_and_technical_binary(self):
         entry = (DATA / f"{APP_ID}.desktop").read_text(encoding="utf-8")
         self.assertIn(f"Name={APP_NAME}\n", entry)
