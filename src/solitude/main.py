@@ -144,8 +144,11 @@ class SolitudeApp(Adw.Application):
         Installiert liegt das Icon unter share/icons/hicolor; ohne Meson-
         Installation kennt Gtk.IconTheme es nicht — der Info-Dialog bliebe
         dann ohne Bild. Liegt data/icons im Projekt-Checkout, kommt der
-        Pfad einmalig in die Icon-Theme-Suche — eine Ergänzung wie beim
-        Schema-Fallback in settings.py, kein Ersatz für die Installation.
+        Pfad einmalig VOR die bestehenden Suchpfade — eine Ergänzung wie
+        beim Schema-Fallback in settings.py, kein Ersatz für die
+        Installation. Der Vorrang ist Absicht: Sonst gewinnt eine ältere
+        Installation (z. B. der Flatpak-Export in XDG_DATA_DIRS) und der
+        Info-Dialog zeigte beim Entwickeln das alte Icon.
         """
         if self._dev_icons_registered:
             return
@@ -159,7 +162,10 @@ class SolitudeApp(Adw.Application):
         display = Gdk.Display.get_default()
         if display is None:
             return
-        Gtk.IconTheme.get_for_display(display).add_search_path(str(icons_dir))
+        theme = Gtk.IconTheme.get_for_display(display)
+        search_path = [str(icons_dir)]
+        search_path += [path for path in theme.get_search_path() if path != str(icons_dir)]
+        theme.set_search_path(search_path)
 
     # ------------------------------------------------------------------
     # Action-Handler (Signatur: SimpleAction.activate → action, parameter)
