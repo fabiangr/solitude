@@ -29,7 +29,7 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk  # noqa: E402  (gi.require_version geht voraus)
 import cairo  # noqa: E402
 
-from .board_layout import CARD_HEIGHT, CARD_WIDTH
+from .board_layout import CARD_HEIGHT, CARD_SCALE, CARD_WIDTH
 from . import design
 
 if TYPE_CHECKING:
@@ -71,34 +71,18 @@ class CardWidget(Gtk.DrawingArea):
         self.palette = palette or design.LIGHT
         self.label = label
         self.highlight = False  # gültiges Ablageziel während eines Drags
-        self._scale = 1.0
 
-        self.set_content_width(CARD_WIDTH)
-        self.set_content_height(CARD_HEIGHT)
+        # Anzeigegröße fest (CARD_SCALE): gezeichnet wird in Basisgeometrie
+        self.set_content_width(round(CARD_WIDTH * CARD_SCALE))
+        self.set_content_height(round(CARD_HEIGHT * CARD_SCALE))
         self.set_draw_func(self.on_draw)
         if label:
             # Sprachausgabe: Karte samt Lage ansagen („Herz Ass, Reihe 3“)
             self.update_property([Gtk.AccessibleProperty.LABEL], [label])
 
     # ------------------------------------------------------------------
-    # Skalierung
+    # Hervorhebung
     # ------------------------------------------------------------------
-
-    def set_scale(self, scale: float) -> None:
-        """Setzt den Anzeige-Maßstab (1.0 = Basisgröße 70x98 px).
-
-        Das Widget beantragt die skalierte Größe; gezeichnet wird in
-        Basisgeometrie und per Cairo-Transformation hochgerechnet,
-        damit Vektorpfade und Linienbreiten mitskalieren.
-        """
-        self._scale = scale
-        self.set_size_request(round(CARD_WIDTH * scale), round(CARD_HEIGHT * scale))
-        self.queue_draw()
-
-    @property
-    def scale(self) -> float:
-        """Aktueller Anzeige-Maßstab."""
-        return self._scale
 
     def set_highlight(self, highlight: bool) -> None:
         """Markiert den Eintrag als gültiges Ablageziel (Akzentring)."""

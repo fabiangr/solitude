@@ -267,7 +267,6 @@ class BoardView(Gtk.Fixed):
         if self._game is not None:
             self._reposition()
         for widget, x, y, _pile in self._entries:
-            widget.set_scale(scale)
             self.move(widget, *self.pixel_position(x, y))
 
     def _reposition(self) -> None:
@@ -395,7 +394,6 @@ class BoardView(Gtk.Fixed):
         ghost = Gtk.Fixed()
         for index, seq_card in enumerate(cards):
             layer = CardWidget(seq_card, face_up=True, palette=self._palette)
-            layer.set_scale(self._scale)
             ghost.put(layer, 0, round(index * tail_offset * self._scale))
         self.put(ghost, px, py)
         return ghost
