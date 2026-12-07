@@ -28,11 +28,11 @@ class TestSequenceDragAndFlipSource(UIDragTestCase):
         tx, ty = self._center(self._top_entry(tableau[1]))
         dx, dy = tx - px, ty - py
 
-        self.win._on_drag_begin(None, px, py)
-        assert self.win._drag is not None
-        self.assertEqual(len(self.win._drag.cards), 3)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        assert self.win.drag.state is not None
+        self.assertEqual(len(self.win.drag.state.cards), 3)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
         self.assertEqual(len(tableau[1]), 4)
         self.assertIs(tableau[1].top().rank, "6")

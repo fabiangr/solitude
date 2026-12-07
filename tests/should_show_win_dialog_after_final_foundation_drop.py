@@ -13,9 +13,9 @@ class TestWinViaFoundationDropShowsDialog(UIDragTestCase):
         px, py = self._center(entry)
         tx, ty = self._center(self._top_entry(game.foundations[3]))
         dx, dy = tx - px, ty - py
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
         self._pump(100)
 
         self.assertTrue(game.is_won)

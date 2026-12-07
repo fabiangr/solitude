@@ -11,7 +11,6 @@ Prädikat hier ein, das Modell nur als Positionsquelle.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
 import gi
@@ -34,6 +33,7 @@ from .card_widget import CardWidget
 from . import design
 
 if TYPE_CHECKING:
+    from .drag import DragState
     from .game import Card, Game, Pile
 
 # Deutsche Namen für Sprachausgabe (Screenreader): Karten und Stapel
@@ -59,20 +59,6 @@ def _cursor(name: str) -> Gdk.Cursor:
         cursor = Gdk.Cursor.new_from_name(name, None)
         _cursors[name] = cursor
     return cursor
-
-
-@dataclass
-class DragState:
-    """Zustand eines laufenden Karten-Drags."""
-
-    ghost: Gtk.Fixed  # schwebende Kopie(n), folgt dem Cursor
-    pile: Pile
-    cards: list[Card]
-    base_x: int  # Basis-X im Brett-Grundriss
-    base_y: float  # Basis-Y im Brett-Grundriss
-    tail_offset: float  # Basis-Versatz der Folgekarten (gestauchte Säulen)
-    last_px: int  # zuletzt zugewiesene Position (skaliert)
-    last_py: int
 
 
 class BoardView(Gtk.Fixed):

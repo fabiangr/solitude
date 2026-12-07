@@ -164,7 +164,7 @@ class UIDragTestCase(unittest.TestCase):
         self.win.refresh_ui()
         self._pump(100)
         # UI-Tests prüfen synchron: kein Gleiten nach dem Loslassen
-        self.win._glide_speed = 0
+        self.win.drag.speed = 0
 
     def tearDown(self):
         if self.win is not None:
@@ -208,9 +208,9 @@ class UIDragTestCase(unittest.TestCase):
         """Zieht die oberste Karte von `source` auf `target`."""
         px, py = self._center(self._top_entry(source))
         tx, ty = self._center(self._top_entry(target))
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, tx - px, ty - py)
-        self.win._on_drag_end(None, tx - px, ty - py)
+        self.win.drag.press(px, py)
+        self.win.drag.move(tx - px, ty - py)
+        self.win.drag.release(tx - px, ty - py)
 
     def _drag_to_foundation(self, source):
         """Zieht die oberste Karte Richtung ersten Foundation-Slot.
@@ -221,32 +221,32 @@ class UIDragTestCase(unittest.TestCase):
         px, py = self._center(self._top_entry(source))
         dx = 3 * COLUMN_PITCH * self.win.board.scale
         dy = (60 - TABLEAU_TOP) * self.win.board.scale
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
         return dx, dy
 
     def _drag(self, pile, dx: float, dy: float) -> None:
         """Simuliert Greifen der obersten Karte und Loslassen mit Offset."""
         entry = self._top_entry(pile)
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
     def _stock_click(self, dx: float = 0.0, dy: float = 0.0) -> None:
         entry = self._top_entry(self.win.game.stock)
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
     def _double_click(self, pile) -> None:
         """Simuliert Doppelklick auf die oberste Karte eines Stapels."""
         entry = self._top_entry(pile)
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)  # erste Taste wieder los
-        self.win._on_drag_begin(None, px, py)  # zweiter Press → Doppelklick
+        self.win.drag.press(px, py)
+        self.win.drag.release(0.0, 0.0)  # erste Taste wieder los
+        self.win.drag.press(px, py)  # zweiter Press → Doppelklick
 
     def _rebuild(self) -> None:
         """Brett nach manuellen Modell-Änderungen neu aufbauen."""

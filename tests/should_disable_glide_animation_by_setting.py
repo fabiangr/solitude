@@ -6,7 +6,8 @@ from ui_support import (  # noqa: E402
     UIDragTestCase,
     await_gsettings,
 )
-from solitude.main import DROP_GLIDE_SPEED_PX_S, MainWindow  # noqa: E402
+from solitude.drag import DROP_GLIDE_SPEED_PX_S  # noqa: E402
+from solitude.main import MainWindow  # noqa: E402
 from solitude.settings import KEY_ANIMATE_MOVES  # noqa: E402
 
 
@@ -18,11 +19,11 @@ class TestGlideAnimationSetting(UIDragTestCase):
         window = MainWindow(self.app)  # frisches Fenster ohne Test-Override
         try:
             settings_obj.set_boolean(KEY_ANIMATE_MOVES, False)
-            self.assertTrue(await_gsettings(lambda: window._glide_speed == 0))
+            self.assertTrue(await_gsettings(lambda: window.drag.speed == 0))
 
             settings_obj.set_boolean(KEY_ANIMATE_MOVES, True)
             self.assertTrue(await_gsettings(
-                lambda: window._glide_speed == DROP_GLIDE_SPEED_PX_S
+                lambda: window.drag.speed == DROP_GLIDE_SPEED_PX_S
             ))
         finally:
             window.destroy()

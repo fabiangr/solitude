@@ -29,8 +29,8 @@ class TestDropTargetHighlight(UIDragTestCase):
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
 
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, 200, 300)
+        self.win.drag.press(px, py)
+        self.win.drag.move(200, 300)
 
         self.assertEqual(self._highlighted(), [])
 
@@ -40,7 +40,7 @@ class TestDropTargetHighlight(UIDragTestCase):
         self._rebuild()
 
         dx, dy = self._drag_to_foundation(game.tableau[0])
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.release(dx, dy)
 
         self.assertEqual(self._highlighted(), [])
 

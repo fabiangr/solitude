@@ -19,10 +19,10 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
 
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, 5000.0, 5000.0)
+        self.win.drag.press(px, py)
+        self.win.drag.move(5000.0, 5000.0)
 
-        drag = self.win._drag
+        drag = self.win.drag.state
         assert drag is not None
         vp = self.win.game_area.get_child()
         card_w = round(CARD_WIDTH * self.win.board.scale)
@@ -33,7 +33,7 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
         self.assertLessEqual(drag.last_py, vp.get_height() - card_h)
 
         # Loslassen weit außerhalb: Karte kehrt zur Quelle zurück
-        self.win._on_drag_end(None, 5000.0, 5000.0)
+        self.win.drag.release(5000.0, 5000.0)
         self._pump(100)
         self.assertIs(game.tableau[0].top().rank, "A")
 
@@ -51,10 +51,10 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
         _w, x, y, _p = entry
         # oberer, unverdeckter Streifen der untersten offenen Karte
         px, py = self.win.board.pixel_position(x + CARD_WIDTH / 2, y + 2)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, 5000.0, 5000.0)
+        self.win.drag.press(px, py)
+        self.win.drag.move(5000.0, 5000.0)
 
-        drag = self.win._drag
+        drag = self.win.drag.state
         assert drag is not None
         self.assertEqual(len(drag.cards), 3)
         vp = self.win.game_area.get_child()
@@ -66,7 +66,7 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
         )
 
         # Loslassen weit außerhalb: Folge kehrt zur Quelle zurück
-        self.win._on_drag_end(None, 5000.0, 5000.0)
+        self.win.drag.release(5000.0, 5000.0)
         self._pump(100)
         self.assertIs(pile.top().rank, "A")
 

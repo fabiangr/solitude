@@ -33,9 +33,9 @@ class TestOverlapDropTarget(UIDragTestCase):
             "Vorbedingung: Cursor liegt auf keinem Stapel",
         )
 
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
         self.assertIs(game.foundations[0].top().rank, "A")
         self.assertTrue(game.tableau[0].is_empty())
@@ -56,9 +56,9 @@ class TestOverlapDropTarget(UIDragTestCase):
             "Vorbedingung: Cursor liegt auf dem unpassenden Slot",
         )
 
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
         self.assertIs(game.foundations[0].top().rank, "A")
         self.assertTrue(game.tableau[3].is_empty())
@@ -77,11 +77,11 @@ class TestOverlapRejectsNonTarget(UIDragTestCase):
         dx = COLUMN_PITCH * self.win.board.scale
         dy = (40 - TABLEAU_TOP) * self.win.board.scale
 
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
         self.assertIs(game.tableau[0].top().rank, "8")
         self.assertIs(game.waste.top().rank, "5")
 
@@ -109,11 +109,11 @@ class TestOverlapCountsWholeSequence(UIDragTestCase):
             "Vorbedingung: Cursor liegt auf keinem Stapel",
         )
 
-        self.win._on_drag_begin(None, px, py)
-        assert self.win._drag is not None
-        self.assertEqual(len(self.win._drag.cards), 2)
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.press(px, py)
+        assert self.win.drag.state is not None
+        self.assertEqual(len(self.win.drag.state.cards), 2)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
         self.assertEqual(len(tableau[2]), 3)
         self.assertIs(tableau[2].top().rank, "7")

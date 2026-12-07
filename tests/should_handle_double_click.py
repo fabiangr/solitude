@@ -19,14 +19,14 @@ class TestDoubleClickThresholds(UIDragTestCase):
 
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)
-        self.win._on_drag_begin(None, px + 30, py)  # zu weit weg
-        self.win._on_drag_end(None, 0.0, 0.0)
+        self.win.drag.press(px, py)
+        self.win.drag.release(0.0, 0.0)
+        self.win.drag.press(px + 30, py)  # zu weit weg
+        self.win.drag.release(0.0, 0.0)
 
         self.assertIs(game.foundations[0].top().rank, "2")
         self.assertIs(game.tableau[0].top().rank, "3")
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
     def test_double_click_requires_quick_second_press(self):
         game = self.win.game
@@ -36,18 +36,18 @@ class TestDoubleClickThresholds(UIDragTestCase):
 
         entry = self._top_entry(game.tableau[0])
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)
+        self.win.drag.press(px, py)
+        self.win.drag.release(0.0, 0.0)
         # vorigen Press künstlich altern: der zweite zählt nicht mehr
-        assert self.win._last_press is not None
-        last_time, last_x, last_y = self.win._last_press
-        self.win._last_press = (last_time - 10.0, last_x, last_y)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)
+        assert self.win.drag.last_press is not None
+        last_time, last_x, last_y = self.win.drag.last_press
+        self.win.drag.last_press = (last_time - 10.0, last_x, last_y)
+        self.win.drag.press(px, py)
+        self.win.drag.release(0.0, 0.0)
 
         self.assertIs(game.foundations[0].top().rank, "2")
         self.assertIs(game.tableau[0].top().rank, "3")
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
 
 class TestDoubleClickMoves(UIDragTestCase):
@@ -63,7 +63,7 @@ class TestDoubleClickMoves(UIDragTestCase):
 
         self.assertIs(game.foundations[0].top().rank, "3")
         self.assertTrue(game.tableau[0].top().face_up, "Quelle muss aufdecken")
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
     def test_double_click_moves_waste_card_to_foundation(self):
         game = self.win.game
@@ -75,7 +75,7 @@ class TestDoubleClickMoves(UIDragTestCase):
 
         self.assertIs(game.foundations[2].top().rank, "9")
         self.assertTrue(game.waste.is_empty())
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
 
 class TestDoubleClickLeavesCard(UIDragTestCase):
@@ -86,11 +86,11 @@ class TestDoubleClickLeavesCard(UIDragTestCase):
 
         self._double_click(game.tableau[0])
         # zweiter Press mündet nach fehlgeschlagener Auto-Ablage im Drag
-        self.win._on_drag_end(None, 0.0, 0.0)
+        self.win.drag.release(0.0, 0.0)
 
         self.assertTrue(all(f.is_empty() for f in game.foundations))
         self.assertIs(game.tableau[0].top().rank, "5")
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
     def test_double_click_on_foundation_card_does_nothing(self):
         game = self.win.game
@@ -98,11 +98,11 @@ class TestDoubleClickLeavesCard(UIDragTestCase):
         self._rebuild()
 
         self._double_click(game.foundations[0])
-        self.win._on_drag_end(None, 0.0, 0.0)
+        self.win.drag.release(0.0, 0.0)
 
         self.assertEqual(len(game.foundations[0]), 1)
         self.assertIs(game.foundations[0].top().rank, "A")
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
     def test_double_click_on_buried_card_does_nothing(self):
         game = self.win.game
@@ -114,14 +114,14 @@ class TestDoubleClickLeavesCard(UIDragTestCase):
         px, py = self.win.board.pixel_position(
             entry[1] + CARD_WIDTH / 2, entry[2] + 6
         )
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_end(None, 0.0, 0.0)
+        self.win.drag.press(px, py)
+        self.win.drag.release(0.0, 0.0)
+        self.win.drag.press(px, py)
+        self.win.drag.release(0.0, 0.0)
 
         self.assertTrue(all(f.is_empty() for f in game.foundations))
         self.assertIs(game.tableau[0].top().rank, "2")
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
 
 
 if __name__ == "__main__":

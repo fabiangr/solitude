@@ -42,9 +42,9 @@ class TestInvalidDragRestoresSource(UIDragTestCase):
 
         entry = self._top_entry(tableau[0])
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        assert self.win._drag is not None
-        self.win._on_drag_cancel(None, None)
+        self.win.drag.press(px, py)
+        assert self.win.drag.state is not None
+        self.win.drag.cancel()
         self._pump(80)
 
         self.assertIs(tableau[0].top().rank, "3")
@@ -59,11 +59,11 @@ class TestInvalidDragRestoresSource(UIDragTestCase):
 
         entry = [e for e in self.win.board.entries if e[3] is tableau][0]
         px, py = self._center(entry)
-        self.win._on_drag_begin(None, px, py)
-        self.win._on_drag_update(None, 50, 50)
-        self.win._on_drag_end(None, 50, 50)
+        self.win.drag.press(px, py)
+        self.win.drag.move(50, 50)
+        self.win.drag.release(50, 50)
 
-        self.assertIsNone(self.win._drag)
+        self.assertIsNone(self.win.drag.state)
         self.assertEqual(len(tableau), 2)
 
 
@@ -80,14 +80,14 @@ class TestSourceRevealedOnlyAfterDrop(UIDragTestCase):
         tx, ty = self._center(self._top_entry(tableau[1]))
         dx, dy = tx - px, ty - py
 
-        self.win._on_drag_begin(None, px, py)
-        assert self.win._drag is not None
+        self.win.drag.press(px, py)
+        assert self.win.drag.state is not None
         # Quelle zeigt die darunter liegende Karte, aber noch VERDECKT
         self.assertFalse(
             tableau[0].top().face_up, "Aufdeckung erst beim erfolgreichen Ablegen"
         )
-        self.win._on_drag_update(None, dx, dy)
-        self.win._on_drag_end(None, dx, dy)
+        self.win.drag.move(dx, dy)
+        self.win.drag.release(dx, dy)
 
         self.assertIs(tableau[1].top().rank, "3")
         self.assertTrue(

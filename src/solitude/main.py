@@ -3,12 +3,8 @@
 
 Aufbau und Anzeige des Spielbretts; der Spielzustand liegt vollständig
 in game.py. Das Fenster liest das Modell und rendert es per CardWidget
-(card_widget.py).
+(card_widget.py); Gesten und Züge steuert der DragController (drag.py).
 """
-
-import math
-import time
-from collections.abc import Callable
 
 import gi
 
@@ -23,17 +19,13 @@ from .app_info import APP_DEVELOPER, APP_ID, APP_NAME, APP_VERSION, APP_WEBSITE
 from .board_layout import (
     BOARD_MARGINS,
     BOARD_PADDING,
-    CARD_HEIGHT,
-    CARD_WIDTH,
-    FACE_UP_OFFSET,
     MIN_WINDOW_HEIGHT,
     MIN_WINDOW_WIDTH,
-    pile_offsets,
 )
-from .board_view import BoardView, DragState
+from .board_view import BoardView
 from .dev_checkout import checkout_root
-from .game import Card, Game, Pile, TableauPile, Waste
-from .glide import Glide
+from .drag import DragController
+from .game import Game
 from .settings import (
     KEY_ANIMATE_MOVES,
     KEY_CONFIRM_NEW_GAME,
@@ -43,13 +35,8 @@ from .settings import (
 from . import design
 
 # ---------------------------------------------------------------------------
-# Interaktions-Konstanten (Brett- und Fenster-Geometrie: board_layout)
+# Dialog-Konstanten
 # ---------------------------------------------------------------------------
-
-STOCK_CLICK_THRESHOLD = 8  # max. Bewegung, die noch als Stock-Klick zählt
-DOUBLE_CLICK_DISTANCE = 5  # max. Abstand zweier Presses eines Doppelklicks
-DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
-DROP_GLIDE_SPEED_PX_S = 1500  # Geschwindigkeit, mit der Karten zum Ziel gleiten
 
 # Response-IDs der Adwaita-Dialoge (Vertrag mit add_response/response-Signal)
 CONFIRM_RESPONSE_YES = "ja"
@@ -203,14 +190,6 @@ class MainWindow(Gtk.Window):
         self.set_default_size(*self._prefs.window_size)
 
         self.game = Game()  # mischt und teilt klassisch aus
-        self._drag: DragState | None = None
-        self._glide_obj: Glide | None = None  # laufendes Gleiten zum Ziel
-        # Geschwindigkeit des Gleitens (0 = sofort): Property liest live
-        # aus den Einstellungen; Tests setzen einen Override (siehe
-        # _glide_speed)
-        self._glide_speed_override: int | None = None
-        self._stock_pressed = False  # Druck auf den Nachziehstapel
-        self._last_press: tuple[float, float, float] | None = None  # Zeit, X, Y
         self._win_dialog_open = False
         self._win_dialog = None
         self._confirm_dialog = None  # Rückfrage vor „Neu“
@@ -280,15 +259,17 @@ class MainWindow(Gtk.Window):
         """Spielfeld: BoardView auf der abgerundeten Spielfeld-Fläche."""
         self.board = BoardView()
         self.board.set_palette(design.palette_for_dark(self._dark))
+        # Zug-Steuerung (drag.py): Gesten, Klicks und Gleiten des Bretts
+        self.drag = DragController(self, self.board, self.game)
         # Drag & Drop: Gestur am Brett — Events auf Karten "bubbeln" hoch;
         # die Verkabelung überlebt so jeden Neuaufbau via refresh_ui()
-        drag = Gtk.GestureDrag()
-        drag.set_button(1)  # nur primäre Taste bzw. Touch
-        drag.connect("drag-begin", self._on_drag_begin)
-        drag.connect("drag-update", self._on_drag_update)
-        drag.connect("drag-end", self._on_drag_end)
-        drag.connect("cancel", self._on_drag_cancel)
-        self.board.add_controller(drag)
+        gesture = Gtk.GestureDrag()
+        gesture.set_button(1)  # nur primäre Taste bzw. Touch
+        gesture.connect("drag-begin", self.drag.on_begin)
+        gesture.connect("drag-update", self.drag.on_update)
+        gesture.connect("drag-end", self.drag.on_end)
+        gesture.connect("cancel", self.drag.on_cancel)
+        self.board.add_controller(gesture)
         game_area = Gtk.ScrolledWindow()
         game_area.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.EXTERNAL)
         game_area.set_child(self.board)
@@ -314,14 +295,7 @@ class MainWindow(Gtk.Window):
 
     def refresh_ui(self) -> None:
         """Baut das Spielbrett anhand des Spielmodells neu auf."""
-        glide = self._glide
-        if glide is not None:
-            # laufendes Gleiten verwerfen: Schwebekarte fällt mit dem Rest weg
-            glide.cancel()
-        if self._drag is not None:
-            # laufenden Drag verwerfen: Schwebekarte entfernen
-            self.board.remove(self._drag.ghost)
-            self._drag = None
+        self.drag.discard()  # laufendes Gleiten/Drag verwerfen
         self.board.rebuild(self.game)
         self.board.rescale(
             self._viewport.get_width(), self._viewport.get_height(), force=True
@@ -429,279 +403,13 @@ class MainWindow(Gtk.Window):
         self._preferences_dialog = None
 
     # ------------------------------------------------------------------
-    # Drag & Drop und Stock (mit Klondike-Regeln)
+    # Zug-Abschluss und Gewinn (Gesten & Gleiten: drag.py)
     # ------------------------------------------------------------------
-
-    def _on_drag_begin(self, _gesture, start_x: float, start_y: float) -> None:
-        """Drag-Start: Doppelklick auswerten, Ziehfähigkeit prüfen, Stock merken."""
-        glide = self._glide
-        if glide is not None:
-            # Noch laufendes Gleiten sofort abschließen: Das Brett muss
-            # konsistent zum Modell sein, bevor neue Eingaben ausgewertet
-            # werden
-            glide.finish()
-        is_double = self._is_double_click(start_x, start_y)
-        self._last_press = (time.monotonic(), start_x, start_y)
-        # Doppelklick: oberste Karte direkt auf die passende Foundation
-        # befördern — passt sie nirgendwohin, startet ganz normal ein Drag
-        if is_double and self._auto_move_to_foundation(start_x, start_y):
-            return
-        hit = self.board.entry_at(start_x, start_y)
-        if hit is None:
-            return
-        _widget, x, y, pile = hit
-        # Nachziehstapel: Druck merken — beim Loslassen ohne Bewegung
-        # wird eine Karte gezogen (bzw. der Waste zurückgedreht)
-        if pile is self.game.stock:
-            self._stock_pressed = True
-            return
-        card = _widget.card
-        if card is None:
-            return
-        # Ziehbare Kartenfolge nach Klondike-Regeln (offene Folge ab der
-        # gefassten Karte; bei Waste/Foundation nur die Oberste)
-        cards = self.game.take_sequence(pile, card)
-        if not cards:
-            return
-
-        self._begin_drag(pile, cards, x, y)
-
-    def _begin_drag(self, pile: Pile, cards: list[Card], x: int, y: float) -> None:
-        """Startet einen Drag: Karten aus dem Modell nehmen und schweben lassen.
-
-        Karten sofort aus dem Modell nehmen: refresh_ui() zeigt an der
-        Quelle dann die neue oberste Karte (bzw. den leeren Platz) und
-        deckt verdeckte Tableau-Karten auf — nicht erst beim Ablegen.
-        """
-        # Versatz der Folgekarten im Brett: gestauchte Säulen haben einen
-        # engeren Versatz als FACE_UP_OFFSET — die Schwebekarten sollen
-        # so aussehen wie die gefasste Folge und nicht auseinandergezogen
-        tail_offset = float(FACE_UP_OFFSET)
-        if len(cards) > 1:
-            face_down = sum(1 for card in pile if not card.face_up)
-            _, tail_offset = pile_offsets(
-                face_down, len(pile) - face_down, self.board.budget
-            )
-        self.game.remove_cards(pile, cards)
-        self.refresh_ui()
-        # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
-        px, py = self.board.pixel_position(x, y)
-        ghost = self.board.show_drag_ghost(cards, px, py, tail_offset)
-        self._drag = DragState(
-            ghost=ghost, pile=pile, cards=cards, base_x=x, base_y=y,
-            last_px=px, last_py=py, tail_offset=tail_offset,
-        )
-
-    def _on_drag_update(self, _gesture, offset_x: float, offset_y: float) -> None:
-        """Schwebekarte folgt dem Cursor (versetzt zur Ausgangsposition)."""
-        if self._drag is None:
-            return
-        drag = self._drag
-        px, py = self._drag_point(drag, offset_x, offset_y)
-        if (px, py) == (drag.last_px, drag.last_py):
-            return
-        self.board.move(drag.ghost, px, py)
-        drag.last_px = px
-        drag.last_py = py
-        # Rückmeldung: Wo würden die Karten landen? Das gültige Ziel trägt
-        # einen Akzentring, damit vor dem Loslassen klar ist, was passiert.
-        self.board.set_highlight(
-            self.board.overlap_target(drag, self.game.can_drop)
-        )
-
-    def _drag_point(
-            self, drag: DragState, offset_x: float, offset_y: float
-    ) -> tuple[int, int]:
-        """Schwebekarten-Position (skaliert), am Fensterrand geklemmt.
-
-        Die Schwebekarten bleiben vollständig im sichtbaren Bereich:
-        Wüchsen sie über den Rand hinaus, vergrößerte sich das Brett
-        (Gtk.Fixed) über das sichtbare Spielfeld hinaus — die Karten
-        „stoßen“ also am Fensterrand an.
-        """
-        card_w = round(CARD_WIDTH * self.board.scale)
-        card_h = round(CARD_HEIGHT * self.board.scale)
-        height = card_h + round(
-            (len(drag.cards) - 1) * drag.tail_offset * self.board.scale
-        )
-        base_px, base_py = self.board.pixel_position(drag.base_x, drag.base_y)
-        px = round(base_px + offset_x)
-        py = round(base_py + offset_y)
-        return (
-            min(max(px, 0), self._viewport.get_width() - card_w),
-            min(max(py, 0), self._viewport.get_height() - height),
-        )
-
-    def _on_drag_end(self, _gesture, offset_x: float, offset_y: float) -> None:
-        """Drag-Ende: regelkonform ablegen oder Karten zurücklegen."""
-        drag = self._drag
-        self.board.set_highlight(None)  # Markierung endet mit dem Zug
-        if drag is None:
-            if self._stock_pressed:
-                self._stock_pressed = False
-                if math.hypot(offset_x, offset_y) <= STOCK_CLICK_THRESHOLD:
-                    self.game.draw_from_stock()
-                    self.refresh_ui()
-            return
-        # Maßgeblich ist die Endposition der Schwebekarte — die Karten
-        # "hängen" optisch an dieser Position, nicht am Cursor
-        drag.last_px, drag.last_py = self._drag_point(drag, offset_x, offset_y)
-        target = self.board.overlap_target(drag, self.game.can_drop)
-        if target is not None and self.game.drop_cards(target, drag.cards):
-            # Aufdeckung der Quellsäule erst jetzt: die Karten wurden
-            # erfolgreich woanders abgelegt
-            self.game.reveal_tableau_top(drag.pile)
-        else:
-            self.game.restore_cards(drag.pile, drag.cards)
-        self._drag = None
-        # Das Brett zeigt den neuen Zustand erst, wenn die Schwebekarten
-        # an ihrer neuen Position angekommen sind — sie gleiten dorthin
-        position = self.board.card_position(drag.cards[0])
-        if position is None:
-            self._finish_drop()
-            return
-        to_px, to_py = self.board.pixel_position(position[0], position[1])
-        self._start_glide(
-            drag.ghost,
-            drag.last_px, drag.last_py,
-            to_px, to_py,
-            on_done=self._finish_drop,
-        )
 
     def _finish_drop(self) -> None:
         """Nach dem Gleiten: Brett an den Spielzustand anpassen, Gewinn prüfen."""
         self.refresh_ui()
         self._check_win()
-
-    def _on_drag_cancel(self, _gesture, _sequence) -> None:
-        """Abgebrochener Drag (z. B. durch System): Karte zurück, Brett neu."""
-        self.board.set_highlight(None)
-        if self._drag is not None:
-            self.game.restore_cards(self._drag.pile, self._drag.cards)
-            self.refresh_ui()
-
-    # ------------------------------------------------------------------
-    # Gleiten: Schwebekarten wandern sanft an ihre neue Position
-    # ------------------------------------------------------------------
-
-    @property
-    def _glide_speed(self) -> int:
-        """Geschwindigkeit des Gleitens in Pixeln je Sekunde (0 = sofort).
-
-        Tests setzen einen Override (0), um deterministisch synchron zu
-        prüfen — Einstellungs-Änderungen überschreiben ihn nicht.
-        """
-        if self._glide_speed_override is not None:
-            return self._glide_speed_override
-        return DROP_GLIDE_SPEED_PX_S if self._prefs.animate_moves else 0
-
-    @_glide_speed.setter
-    def _glide_speed(self, value: int) -> None:
-        self._glide_speed_override = value
-
-    @property
-    def _glide(self) -> Glide | None:
-        """Laufendes Gleiten oder None — ein beendetes Gleiten zählt als None."""
-        if self._glide_obj is not None and self._glide_obj.finished:
-            return None
-        return self._glide_obj
-
-    def _start_glide(
-            self,
-            ghost: Gtk.Widget,
-            from_px: int,
-            from_py: int,
-            to_px: int,
-            to_py: int,
-            on_done: Callable[[], None] | None = None,
-    ) -> None:
-        """Lässt eine Schwebekarte von (from_px, from_py) zum Ziel gleiten.
-
-        Mit `self._glide_speed == 0` oder zusammenfallenden Positionen
-        endet das Gleiten sofort (ohne Frame-Callback) — Tests nutzen
-        das für ein deterministisches, synchrones Verhalten.
-        """
-        glide = Glide(
-            self.board, ghost,
-            from_px, from_py, to_px, to_py,
-            speed_px_s=self._glide_speed,
-            on_done=on_done,
-        )
-        self._glide_obj = glide
-        glide.start()
-
-    # ------------------------------------------------------------------
-    # Doppelklick: oberste Karte direkt auf die passende Foundation
-    # ------------------------------------------------------------------
-
-    def _auto_move_to_foundation(self, x: float, y: float) -> bool:
-        """Befördert die Karte am Punkt regelkonform auf eine Foundation.
-
-        Nur offene oberste Karten von Tableau oder Waste kommen infrage;
-        gewählt wird die erste Foundation, die die Karte laut Regeln
-        aufnimmt — sie gleitet dort als Schwebekarte hin. Passt die
-        Karte nirgendwohin (oder ist nicht einzeln entnehmbar),
-        geschieht nichts und der Press fällt ins normale Drag-Verhalten
-        zurück.
-        """
-        hit = self.board.entry_at(x, y)
-        if hit is None:
-            return False
-        _widget, wx, wy, pile = hit
-        card = _widget.card
-        if (card is None or not card.face_up
-                or not isinstance(pile, (Waste, TableauPile))):
-            return False
-        cards = self.game.take_sequence(pile, card)
-        if len(cards) != 1:
-            return False  # Foundations nehmen nur einzelne Karten auf
-        target = next(
-            (f for f in self.game.foundations if self.game.can_drop(f, cards)),
-            None,
-        )
-        if target is None:
-            return False
-        # Karte an der Quelle aus dem Modell nehmen; das Brett zeigt den
-        # neuen Quell-Stand sofort (wie beim Drag), das Ziel erst mit der
-        # Ankunft des Gleitens — sonst stünde die Karte doppelt da
-        self.game.remove_cards(pile, cards)
-        self.refresh_ui()
-        self.game.drop_cards(target, cards)
-        # Aufdeckung der Quellsäule wie bei jedem erfolgreichen Ablegen
-        self.game.reveal_tableau_top(pile)
-        # Karte gleitet als Schwebekarte von ihrer alten Position zur
-        # Foundation; der Gewinn-Dialog wartet auf die Ankunft
-        old_px, old_py = self.board.pixel_position(wx, wy)
-        position = self.board.card_position(cards[0])
-        if position is None:
-            self._finish_drop()
-            return True
-        ghost = self.board.show_drag_ghost(cards, old_px, old_py, tail_offset=0.0)
-        to_px, to_py = self.board.pixel_position(position[0], position[1])
-        self._start_glide(
-            ghost, old_px, old_py,
-            to_px, to_py,
-            on_done=self._finish_drop,
-        )
-        return True
-
-    def _is_double_click(self, x: float, y: float) -> bool:
-        """True, wenn dieser Press zeitlich und örtlich am vorigen hängt."""
-        if self._last_press is None:
-            return False
-        last_time, last_x, last_y = self._last_press
-        elapsed_ms = (time.monotonic() - last_time) * 1000
-        if elapsed_ms > self._double_click_time_ms():
-            return False
-        return math.hypot(x - last_x, y - last_y) <= DOUBLE_CLICK_DISTANCE
-
-    @staticmethod
-    def _double_click_time_ms() -> int:
-        """Doppelklick-Intervall aus den GTK-Einstellungen (Fallback 400 ms)."""
-        settings = Gtk.Settings.get_default()
-        if settings is None:
-            return DOUBLE_CLICK_TIME_MS
-        return settings.get_property("gtk-double-click-time")
 
     def _check_win(self) -> None:
         """Zeigt bei erfüllter Gewinnbedingung den Gewinn-Dialog."""
