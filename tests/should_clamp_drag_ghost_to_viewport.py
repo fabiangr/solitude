@@ -49,10 +49,8 @@ class TestGhostStaysInsideViewport(UIDragTestCase):
 
         entry = [e for e in self.win.board.entries if e[3] is pile][0]
         _w, x, y, _p = entry
-        scale = self.win.board.scale
         # oberer, unverdeckter Streifen der untersten offenen Karte
-        px = (x + CARD_WIDTH / 2) * scale
-        py = (y + 2) * scale
+        px, py = self.win.board.pixel_position(x + CARD_WIDTH / 2, y + 2)
         self.win._on_drag_begin(None, px, py)
         self.win._on_drag_update(None, 5000.0, 5000.0)
 

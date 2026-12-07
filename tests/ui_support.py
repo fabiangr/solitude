@@ -178,8 +178,9 @@ class UIDragTestCase(unittest.TestCase):
 
     def _center(self, entry):
         _w, x, y, _p = entry
-        return ((x + CARD_WIDTH / 2) * self.win.board.scale,
-                (y + CARD_HEIGHT / 2) * self.win.board.scale)
+        return self.win.board.pixel_position(
+            x + CARD_WIDTH / 2, y + CARD_HEIGHT / 2
+        )
 
     def _drag(self, pile, dx: float, dy: float) -> None:
         """Simuliert Greifen der obersten Karte und Loslassen mit Offset."""

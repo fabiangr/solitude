@@ -60,7 +60,8 @@ DOUBLE_CLICK_TIME_MS = 400  # Fallback, falls Gtk.Settings nicht abfragbar
 DROP_GLIDE_SPEED_PX_S = 1500  # Geschwindigkeit, mit der Karten zum Ziel gleiten
 
 # Mindestfenstergröße (auch Default): Darunter bleibt das Spiel nicht
-# spielbar. Größere Fenster skalieren das Brett per fit_scale mit.
+# spielbar. Die Karten haben mit CARD_SCALE eine feste Größe; das Brett
+# sitzt oben bündig und wird horizontal zentriert.
 MIN_WINDOW_WIDTH = 800
 MIN_WINDOW_HEIGHT = 600
 
@@ -207,8 +208,8 @@ class MainWindow(Gtk.Window):
 
     def __init__(self, application: Gtk.Application):
         super().__init__(application=application, title=APP_NAME)
-        # Mindestgröße erzwingen (darunter nicht spielbar); größere
-        # Fenster skalieren das Brett per fit_scale mit.
+        # Mindestgröße erzwingen (darunter nicht spielbar); das Brett
+        # behält seine Größe, sitzt oben bündig und ist horizontal zentriert.
         self.set_size_request(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
         # Präferenzen laden; gespeicherte Fenstergröße wiederherstellen
         # (set_size_request hält zugleich das Minimum)
@@ -235,8 +236,8 @@ class MainWindow(Gtk.Window):
         self._style_manager.connect("notify::dark", self._on_theme_changed)
         self.setup_ui()
         self.refresh_ui()
-        # Fenster-Größenänderungen → Karten mit skalieren: das layout-
-        # Signal des Fenstersurface feuert bei jedem Layout-Durchlauf,
+        # Fenster-Größenänderungen → Brett neu zentrieren/umbrechen: das
+        # layout-Signal des Fenstersurface feuert bei jedem Layout-Durchlauf,
         # u. a. nach Größenänderung (notify::allocation feuert in GTK4
         # bei dynamischen Größenänderungen nicht zuverlässig).
         self.connect("map", self._on_window_map)
@@ -498,8 +499,7 @@ class MainWindow(Gtk.Window):
         self.game.remove_cards(pile, cards)
         self.refresh_ui()
         # Schwebende Kopie(n) der gezogenen Karten, über allem anderen
-        px = round(x * self.board.scale)
-        py = round(y * self.board.scale)
+        px, py = self.board.pixel_position(x, y)
         ghost = self.board.show_drag_ghost(cards, px, py, tail_offset)
         self._drag = DragState(
             ghost=ghost, pile=pile, cards=cards, base_x=x, base_y=y,
@@ -538,8 +538,9 @@ class MainWindow(Gtk.Window):
         height = card_h + round(
             (len(drag.cards) - 1) * drag.tail_offset * self.board.scale
         )
-        px = round(drag.base_x * self.board.scale + offset_x)
-        py = round(drag.base_y * self.board.scale + offset_y)
+        base_px, base_py = self.board.pixel_position(drag.base_x, drag.base_y)
+        px = round(base_px + offset_x)
+        py = round(base_py + offset_y)
         return (
             min(max(px, 0), self._viewport.get_width() - card_w),
             min(max(py, 0), self._viewport.get_height() - height),
@@ -573,11 +574,11 @@ class MainWindow(Gtk.Window):
         if position is None:
             self._finish_drop()
             return
+        to_px, to_py = self.board.pixel_position(position[0], position[1])
         self._start_glide(
             drag.ghost,
             drag.last_px, drag.last_py,
-            round(position[0] * self.board.scale),
-            round(position[1] * self.board.scale),
+            to_px, to_py,
             on_done=self._finish_drop,
         )
 
@@ -684,17 +685,16 @@ class MainWindow(Gtk.Window):
         self.game.reveal_tableau_top(pile)
         # Karte gleitet als Schwebekarte von ihrer alten Position zur
         # Foundation; der Gewinn-Dialog wartet auf die Ankunft
-        old_px = round(wx * self.board.scale)
-        old_py = round(wy * self.board.scale)
+        old_px, old_py = self.board.pixel_position(wx, wy)
         position = self.board.card_position(cards[0])
         if position is None:
             self._finish_drop()
             return True
         ghost = self.board.show_drag_ghost(cards, old_px, old_py, tail_offset=0.0)
+        to_px, to_py = self.board.pixel_position(position[0], position[1])
         self._start_glide(
             ghost, old_px, old_py,
-            round(position[0] * self.board.scale),
-            round(position[1] * self.board.scale),
+            to_px, to_py,
             on_done=self._finish_drop,
         )
         return True
@@ -740,7 +740,7 @@ class MainWindow(Gtk.Window):
             self.new_game()
 
     # ------------------------------------------------------------------
-    # Brett-Skalierung (Karten füllen das Fenster, skalieren mit)
+    # Brett-Platzierung (feste Kartengröße, oben bündig, horizontal zentriert)
     # ------------------------------------------------------------------
 
     def _on_window_map(self, *_args) -> None:
@@ -751,7 +751,7 @@ class MainWindow(Gtk.Window):
             self._layout_connected = True
 
     def _on_surface_layout(self, _surface, _width, _height) -> None:
-        """Fensterlayout aktualisiert (z. B. nach Resize) → neu skalieren."""
+        """Fensterlayout aktualisiert (z. B. nach Resize) → Brett neu platzieren."""
         self.board.rescale(self._viewport.get_width(), self._viewport.get_height())
 
 

@@ -4,9 +4,9 @@ Eine über die Startverteilung hinauswachsende Säule staucht ihre
 Versätze innerhalb des Budgets, das der sichtbare Bereich hergibt
 (offset_budget) — verdeckte Karten dabei stärker als offene. Wächst
 das Fenster, entspannt sich die Stauchung, sobald die natürlichen
-Abstände wieder hineinpassen. Der Karten-Maßstab bleibt von der
-Säulenlänge unberührt: Er hängt ausschließlich von der Fenstergröße
-ab. Das Spielfeld zeichnet niemals Scrollbalken (EXTERNAL-Richtlinie).
+Abstände wieder hineinpassen. Der Karten-Maßstab ist mit CARD_SCALE
+fest: Weder Säulenlänge noch Fenstergröße ändern die Kartengröße.
+Das Spielfeld zeichnet niemals Scrollbalken (EXTERNAL-Richtlinie).
 """
 from __future__ import annotations
 
@@ -23,9 +23,7 @@ from ui_support import (  # noqa: E402
 )
 from solitude.game import Game  # noqa: E402
 from solitude.board_layout import (  # noqa: E402
-    BOARD_DESIGN_HEIGHT,
-    BOARD_DESIGN_WIDTH,
-    fit_scale,
+    CARD_SCALE,
     offset_budget,
     pile_offsets,
 )
@@ -55,14 +53,14 @@ class TestLongPilesStayInside(UIDragTestCase):
 
     def _assert_board_fits_visible_area(self):
         vp = self.win.game_area.get_child()
-        scale = self.win.board.scale
         for widget, x, y, _pile in self.win.board.entries:
+            px, py = self.win.board.pixel_position(x, y)
             self.assertLessEqual(
-                round(x * scale) + round(CARD_WIDTH * scale), vp.get_width(),
+                px + round(CARD_WIDTH * self.win.board.scale), vp.get_width(),
                 "Karte ragt rechts über den sichtbaren Bereich hinaus",
             )
             self.assertLessEqual(
-                round(y * scale) + round(CARD_HEIGHT * scale), vp.get_height(),
+                py + round(CARD_HEIGHT * self.win.board.scale), vp.get_height(),
                 "Karte ragt unten über den sichtbaren Bereich hinaus",
             )
 
@@ -102,29 +100,22 @@ class TestLongPilesStayInside(UIDragTestCase):
         if not await_condition(lambda: self._open_gap(pile) > before):
             self.skipTest("Fenstergröße nicht programmierbar änderbar")
         # Angezeigter Versatz = exakt der Wert, den der sichtbare
-        # Bereich hergibt (Budget aus dem Viewport, nicht aus dem Grundriss)
-        scale = fit_scale(
-            vp.get_width(), vp.get_height(),
-            BOARD_DESIGN_WIDTH, BOARD_DESIGN_HEIGHT,
+        # Bereich hergibt (Budget aus dem Viewport unterhalb des Ursprungs)
+        budget = offset_budget(
+            vp.get_height() - self.win.board.origin[1], self.win.board.scale
         )
-        budget = offset_budget(vp.get_height(), scale)
         self.assertAlmostEqual(
             self._open_gap(pile), pile_offsets(6, 13, budget)[1], places=9,
         )
         self._assert_board_fits_visible_area()
 
-    def test_cards_keep_window_driven_scale(self):
+    def test_cards_keep_constant_scale(self):
         before = self.win.board.scale
         self._build_long_pile(face_down=6, open_count=13)
-        # Maßstab unverändert: Nur die Fenstergröße bestimmt die Kartengröße
+        # Maßstab unverändert: Weder Säulenlänge noch Fenstergröße
+        # bestimmen die Kartengröße
         self.assertAlmostEqual(self.win.board.scale, before)
-        width = self.win.game_area.get_width()
-        height = self.win.game_area.get_height()
-        self.assertAlmostEqual(
-            self.win.board.scale,
-            fit_scale(width, height, BOARD_DESIGN_WIDTH,
-                      BOARD_DESIGN_HEIGHT),
-        )
+        self.assertAlmostEqual(self.win.board.scale, CARD_SCALE)
 
     def test_board_area_never_shows_scrollbars(self):
         h_policy, v_policy = self.win.game_area.get_policy()

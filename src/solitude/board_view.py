@@ -22,12 +22,11 @@ from gi.repository import Gdk, Gtk  # noqa: E402  (require_version geht voraus)
 
 try:
     from .board_layout import (
-        BOARD_DESIGN_HEIGHT,
-        BOARD_DESIGN_WIDTH,
         CARD_HEIGHT,
+        CARD_SCALE,
         CARD_WIDTH,
         DESIGN_OFFSET_BUDGET,
-        fit_scale,
+        board_origin,
         iter_positions,
         offset_budget,
         position_of,
@@ -36,12 +35,11 @@ try:
     from . import design
 except ImportError:  # direkter Skript-Start: python src/solitude/main.py
     from board_layout import (
-        BOARD_DESIGN_HEIGHT,
-        BOARD_DESIGN_WIDTH,
         CARD_HEIGHT,
+        CARD_SCALE,
         CARD_WIDTH,
         DESIGN_OFFSET_BUDGET,
-        fit_scale,
+        board_origin,
         iter_positions,
         offset_budget,
         position_of,
@@ -94,12 +92,14 @@ class DragState:
 class BoardView(Gtk.Fixed):
     """Spielfeld: Karten fest positioniert (Gtk.Fixed), Maßstab und Treffer.
 
-    Die EXTERNAL-Richtlinie zeichnet niemals Scrollbalken: Das Brett
-    wird per fit_scale stets in den sichtbaren Bereich eingepasst,
-    der umgebende Viewport clippt lediglich übergroße Zwischenzustände.
-    Die Säulen-Versätze richten sich nach dem sichtbaren Bereich
-    (offset_budget): Jeder Resize berechnet Maßstab und Basispositionen
-    neu, ohne die Karten-Widgets zu verwerfen.
+    Die Karten haben mit CARD_SCALE eine feste Größe und skalieren
+    nicht mit dem Fenster; das Brett sitzt oben bündig und wird
+    horizontal zentriert (board_origin). Die EXTERNAL-Richtlinie
+    zeichnet niemals Scrollbalken — ab der Mindestfenstergröße passt
+    das Brett stets vollständig in den sichtbaren Bereich. Die
+    Säulen-Versätze richten sich nach dem sichtbaren Bereich
+    (offset_budget): Jeder Resize berechnet Ursprung, Versätze und
+    Basispositionen neu, ohne die Karten-Widgets zu verwerfen.
     """
 
     def __init__(self):
@@ -107,7 +107,9 @@ class BoardView(Gtk.Fixed):
         self._game: Game | None = None  # Positionsquelle der Einträge
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
         self._entries: list[tuple[CardWidget, int, float, Pile]] = []
-        self._scale = 1.0  # aktueller Brett-Maßstab
+        self._scale = CARD_SCALE  # fester Brett-Maßstab (fensterunabhängig)
+        self._origin_x = 0  # Pixel-Ursprung des Bretts im Sichtfeld
+        self._origin_y = 0  # (horizontal zentriert, oben bündig)
         # Offset-Budget der Säulen (Grundriss-Pixel); vor dem ersten
         # Layout-Pass gilt das Budget des Grundrisses
         self._budget = DESIGN_OFFSET_BUDGET
@@ -140,8 +142,18 @@ class BoardView(Gtk.Fixed):
 
     @property
     def scale(self) -> float:
-        """Aktueller Brett-Maßstab."""
+        """Aktueller Brett-Maßstab (mit CARD_SCALE fest)."""
         return self._scale
+
+    @property
+    def origin(self) -> tuple[int, int]:
+        """Pixel-Ursprung des Bretts im Sichtfeld (Zentrierung)."""
+        return self._origin_x, self._origin_y
+
+    def pixel_position(self, x: float, y: float) -> tuple[int, int]:
+        """Grundriss-Position → Viewport-Pixel (Maßstab + Brett-Ursprung)."""
+        return (round(x * self._scale) + self._origin_x,
+                round(y * self._scale) + self._origin_y)
 
     @property
     def budget(self) -> float:
@@ -236,34 +248,41 @@ class BoardView(Gtk.Fixed):
         return ""
 
     def rescale(self, width: float, height: float, force: bool = False) -> None:
-        """Berechnet Maßstab und Säulen-Versätze neu, wendet sie auf alle Karten an.
+        """Berechnet Ursprung und Säulen-Versätze neu, wendet sie auf alle Karten an.
 
-        Der Maßstab streckt den Brett-Grundriss min-fit auf den
-        verfügbaren Spielfeldbereich (fit_scale) — die Kartengröße
-        hängt ausschließlich von der Fenstergröße ab. Die Basis-
+        Der Maßstab ist mit CARD_SCALE fest — die Kartengröße hängt
+        nicht von der Fenstergröße ab. Stattdessen wird das Brett
+        horizontal zentriert und oben bündig platziert (board_origin).
+        Die Basis-
         positionen der Einträge werden anschließend aus dem Modell
         neu bestimmt (_reposition), denn die Säulen-Versätze hängen am
-        offset_budget: Das Budget leitet sich aus der tatsächlich
-        sichtbaren Höhe ab — ein größeres Fenster entspannt gestauchte
-        Säulen, ein kleineres staucht sie, ohne dass Karten über den
-        Rand ragen.
+        offset_budget: Das Budget leitet sich aus dem sichtbar übrigen
+        Platz unterhalb des Ursprungs ab — ein größeres Fenster
+        entspannt gestauchte Säulen, ein kleineres staucht sie, ohne
+        dass Karten über den Rand ragen.
         """
         if width <= 0 or height <= 0:
             return  # vor dem ersten echten Layout-Pass
-        scale = fit_scale(width, height, BOARD_DESIGN_WIDTH, BOARD_DESIGN_HEIGHT)
-        if scale <= 0:
-            return  # entarteter Bereich: nichts Sinnvolles zu layouten
-        budget = offset_budget(height, scale)
-        if (not force and abs(scale - self._scale) < 1e-3
+        scale = CARD_SCALE
+        origin_x, origin_y = board_origin(width, scale)
+        budget = offset_budget(height - origin_y, scale)
+        if (not force
+                and (origin_x, origin_y) == (self._origin_x, self._origin_y)
                 and abs(budget - self._budget) < 1e-3):
             return  # Layout unverändert
         self._scale = scale
+        self._origin_x = origin_x
+        self._origin_y = origin_y
         self._budget = budget
+        # Mindestgröße = Sichtfeld: Der Viewport scrollt nur unterhalb
+        # der Mindestgröße seines Kindes (dann nie) — das Brett füllt
+        # den sichtbaren Bereich, der Koordinatenraum bleibt unverändert.
+        self.set_size_request(round(width), round(height))
         if self._game is not None:
             self._reposition()
         for widget, x, y, _pile in self._entries:
             widget.set_scale(scale)
-            self.move(widget, round(x * scale), round(y * scale))
+            self.move(widget, *self.pixel_position(x, y))
 
     def _reposition(self) -> None:
         """Aktualisiert die Grundriss-Positionen der Einträge aus dem Modell.
@@ -325,8 +344,7 @@ class BoardView(Gtk.Fixed):
     ) -> tuple[CardWidget, int, float, Pile] | None:
         """Oberstes Karten-Widget am Punkt (skalierte Board-Koordinaten)."""
         for widget, x, y, pile in reversed(self._entries):
-            wx = round(x * self._scale)
-            wy = round(y * self._scale)
+            wx, wy = self.pixel_position(x, y)
             if (wx <= px < wx + round(CARD_WIDTH * self._scale)
                     and wy <= py < wy + round(CARD_HEIGHT * self._scale)):
                 return widget, x, y, pile
@@ -363,7 +381,7 @@ class BoardView(Gtk.Fixed):
         top_positions: dict[Pile, tuple[int, int]] = {}
         for _widget, x, y, pile in self._entries:
             if pile is not drag.pile:
-                top_positions[pile] = (round(x * self._scale), round(y * self._scale))
+                top_positions[pile] = self.pixel_position(x, y)
 
         best_pile: Pile | None = None
         best_area = 0.0

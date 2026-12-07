@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Brett-Geometrie für Solitude: Grundriss, Skalierung und Layout-Berechnung.
+"""Brett-Geometrie für Solitude: Grundriss, Platzierung und Layout-Berechnung.
 
 Reine Berechnung ohne GTK-Bezug: das klassische Klondike-Layout (obere
 Reihe Stock/Waste/Foundations, darunter 7 Spielsäulen), die Säulen-
 Versätze (pile_offsets) samt dem Spielraum, aus dem sie sich speisen
-(offset_budget), und der min-fit-Maßstab. Das Fenster in main.py
+(offset_budget), der feste Kartenmaßstab (CARD_SCALE) und der
+Brett-Ursprung (board_origin: horizontal zentriert, oben bündig).
+Das Fenster in main.py
 wendet die Ergebnisse auf die Widgets an; CardWidget bezieht die
 Kartengröße von hier, damit Brett-Raster und Karten dieselbe Zelle
 teilen.
@@ -22,6 +24,15 @@ if TYPE_CHECKING:
 CARD_WIDTH = 70
 CARD_HEIGHT = 98
 
+# Fester Kartenmaßstab: Kartengröße und Brett hängen NICHT von der
+# Fenstergröße ab (die Karten behalten immer dieselbe Größe). 743/550
+# ist exakt der Maßstab, den die frühere min-fit-Skalierung im
+# Standardfenster 800×600 lieferte: Der sichtbare Bereich ist dort
+# breitenlimitiert — 744 px (800 − 2×12 Rand − 2×16 Innenabstand)
+# abzüglich Rundungspuffer ergibt 743/550 ≈ 1,35. Karten ≈ 94×132 px,
+# Brett ≈ 743×416 px; das Mindestfenster fasst das exakt.
+CARD_SCALE = 743 / 550
+
 COLUMN_GAP = 10  # horizontale Lücke zwischen Spalten
 COLUMN_PITCH = CARD_WIDTH + COLUMN_GAP  # Spaltenraster: Kartenbreite + Lücke
 TABLEAU_TOP = CARD_HEIGHT + 16  # Y-Position der 7 Spielsäulen
@@ -29,50 +40,54 @@ FACE_DOWN_OFFSET = 12  # natürlicher Versatz verdeckter Karten
 FACE_UP_OFFSET = 24  # natürlicher Versatz offener Karten
 FACE_DOWN_MIN = 4  # hartes Minimum verdeckt: Rücken-Streifen bleibt erkennbar
 
-# Grundriss des Bretts in Basisgröße — Grundlage der Brett-Skalierung:
-# 7 Spalten breit; vertikal die längste Säule der klassischen
-# Startverteilung (6 verdeckte + 1 offene Karte). Der Grundriss ist
-# bewusst FIX: Die Kartengröße hängt ausschließlich von der Fenstergröße
-# ab. Säulen, die im Spiel weiterwachsen, stauchen ihre Versätze
-# innerhalb des offset_budget — des Spielraums, den das sichtbare
-# Fenster tatsächlich hergibt (verdeckte Karten zuerst, pile_offsets).
+# Grundriss des Bretts in Basisgröße — Grundlage der Zentrierung und des
+# Offset-Budgets: 7 Spalten breit; vertikal die längste Säule der
+# klassischen Startverteilung (6 verdeckte + 1 offene Karte). Die
+# Kartengröße ist mit CARD_SCALE fest. Säulen, die im Spiel weiter-
+# wachsen, stauchen ihre Versätze innerhalb des offset_budget — des
+# Spielraums, den das sichtbare Fenster tatsächlich hergibt (verdeckte
+# Karten zuerst, pile_offsets).
 BOARD_DESIGN_WIDTH = 6 * COLUMN_PITCH + CARD_WIDTH
 BOARD_DESIGN_HEIGHT = TABLEAU_TOP + 6 * FACE_DOWN_OFFSET + FACE_UP_OFFSET + CARD_HEIGHT
 
 # Offset-Budget des Grundrisses: der Versatz-Spielraum, den die längste
-# Säule der Startverteilung braucht. offset_budget liefert stets mindestens
-# diesen Wert (fit_scale staucht den Grundriss nie unter seine Höhe);
-# vor dem ersten Layout-Pass dient er als Startwert.
+# Säule der Startverteilung braucht. Im Mindestfenster liefert
+# offset_budget mindestens diesen Wert (das Brett passt samt Zentrierung
+# vollständig hinein); vor dem ersten Layout-Pass dient er als Startwert.
 DESIGN_OFFSET_BUDGET = BOARD_DESIGN_HEIGHT - TABLEAU_TOP - CARD_HEIGHT
 
 FIT_SLACK_PX = 1  # Rundungspuffer: gerundete Kartenränder bleiben im Bereich
 
 
-def fit_scale(
-        width: float, height: float, design_width: float, design_height: float
-) -> float:
-    """Größter Maßstab, der den Grundriss in den Bereich einpasst.
+def board_origin(
+        width: float, scale: float
+) -> tuple[int, int]:
+    """Pixel-Ursprung des Bretts: horizontal zentriert, oben bündig.
 
-    Min-Fit: limitierend ist die Richtung, in der relativ zum Grundriss
-    weniger Platz vorhanden ist (das Seitenverhältnis bleibt erhalten).
-    Der Rundungspuffer hält die auf ganze Pixel gerundeten Kartenkanten
-    innerhalb des Bereichs — sonst würde am Rand eine Kante abgeschnitten.
+    Das Brett behält seine feste Größe (CARD_SCALE); horizontal verteilt
+    sich überschüssiger Platz gleichmäßig links/rechts, vertikal sitzt
+    das Brett am oberen Rand — der Platz darunter gehört den Spielsäulen
+    (offset_budget). Ist der Bereich schmaler als das Brett, bleibt der
+    Ursprung bei 0 — der Bereich clippt dann lediglich die Ränder (ab
+    der Mindestfenstergröße tritt das nie ein).
     """
-    return min((width - FIT_SLACK_PX) / design_width,
-               (height - FIT_SLACK_PX) / design_height)
+    return (
+        max(0, round((width - BOARD_DESIGN_WIDTH * scale) / 2)),
+        0,
+    )
 
 
-def offset_budget(viewport_height: float, scale: float) -> float:
+def offset_budget(available_height: float, scale: float) -> float:
     """Spielraum für Säulen-Versätze in Grundriss-Pixeln.
 
-    Maßgeblich ist der wirklich sichtbare Bereich: Die Säulen dürfen
-    den unteren Viewport-Rand nie überschreiten, deshalb fließt der
-    Rundungspuffer ein. Da fit_scale den Grundriss nie über seine Höhe
-    hinaus staucht, liegt das Budget stets bei DESIGN_OFFSET_BUDGET
-    oder darüber — bei hohen Fenstern deutlich darüber: Zusätzlicher
-    Platz kommt den Säulen zugute, statt ungenutzt zu bleiben.
+    Maßgeblich ist der wirklich sichtbare Bereich unterhalb des Brett-
+    Ursprungs: Die Säulen dürfen den unteren Viewport-Rand nie
+    überschreiten, deshalb fließt der Rundungspuffer ein. Im
+    Mindestfenster liegt das Budget bei DESIGN_OFFSET_BUDGET oder
+    darüber — bei hohen Fenstern deutlich darüber: Zusätzlicher Platz
+    kommt den Säulen zugute, statt ungenutzt zu bleiben.
     """
-    return (viewport_height - FIT_SLACK_PX) / scale - TABLEAU_TOP - CARD_HEIGHT
+    return (available_height - FIT_SLACK_PX) / scale - TABLEAU_TOP - CARD_HEIGHT
 
 
 def pile_offsets(

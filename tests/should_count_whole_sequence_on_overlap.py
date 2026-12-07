@@ -21,8 +21,9 @@ class TestSequenceCountsWhenLowerCardsOverlap(UIDragTestCase):
         # ♠8 an der freiliegenden Oberkante greifen (nicht das
         # verdeckende oberste Blatt ♥7)
         entry = [e for e in self.win.board.entries if e[3] is tableau[0]][0]
-        px = (entry[1] + CARD_WIDTH / 2) * self.win.board.scale
-        py = (entry[2] + 6) * self.win.board.scale
+        px, py = self.win.board.pixel_position(
+            entry[1] + CARD_WIDTH / 2, entry[2] + 6
+        )
         # Folge so weit anheben, dass nur die unterste Karte (♥7) das
         # oberste Blatt des Ziels überlappt; Cursor über leerem Bereich
         dx = 2 * COLUMN_PITCH * self.win.board.scale
