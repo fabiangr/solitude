@@ -18,6 +18,11 @@ _DATA = str(Path(__file__).resolve().parents[1] / "data")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
+# UI-Tests prüfen deutsche Beschriftungen: Sprache deterministisch auf
+# Deutsch setzen (unabhängig von der Systemsprache). Fehlt der Katalog,
+# überspringen sich die Text-Assertions (TRANSLATIONS_AVAILABLE).
+os.environ["LANGUAGE"] = "de"
+
 
 def _prepare_gsettings_env() -> None:
     """Isoliert GSettings für die UI-Tests (eigenes Schema, Memory-Backend).
@@ -62,6 +67,14 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Gdk, Gio, Gtk, GLib  # noqa: E402
+
+from solitude import i18n as _i18n  # noqa: E402
+
+# Übersetzungen binden (Katalog aus po/ im Checkout, sonst Installation).
+# Ohne Katalog (kein msgfmt, keine Installation) bleiben die englischen
+# Quelltexte — die Text-Assertions überspringen sich dann.
+_i18n.install()
+TRANSLATIONS_AVAILABLE = _i18n.available("de")
 
 from helpers import card, clear_table  # noqa: E402
 from solitude.board_layout import (  # noqa: E402
@@ -115,6 +128,7 @@ def await_condition(check, timeout_ms: int = 4000) -> bool:
 __all__ = [
     "GTK_DISPLAY",
     "SETTINGS_AVAILABLE",
+    "TRANSLATIONS_AVAILABLE",
     "UIDragTestCase",
     "await_condition",
     "await_gsettings",

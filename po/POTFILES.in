@@ -1,0 +1,5 @@
+# Quelldateien mit übersetzbaren Texten (msgids sind Englisch).
+# Pfade relativ zur Projektwurzel; Meson (po/meson.build) erzeugt daraus
+# den Pot-Katalog. Neue Module mit sichtbaren Texten hier ergänzen.
+src/solitude/main.py
+src/solitude/board_view.py

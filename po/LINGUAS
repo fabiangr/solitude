@@ -1,0 +1,4 @@
+# Unterstützte Übersetzungssprachen (eine pro Zeile, alphabetisch).
+# Englisch ist die Quellsprache (msgids) und braucht keinen eigenen Katalog —
+# es dient zugleich als Fallback für alle nicht gelisteten Sprachen.
+de

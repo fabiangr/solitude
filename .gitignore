@@ -22,3 +22,6 @@ build/
 
 # Interne Projektdokumentation (nicht Teil der Veröffentlichung)
 memory-bank/
+
+# Generierte gettext-Vorlage (Meson-Ziel: ninja -C build solitude-pot)
+/po/solitude.pot

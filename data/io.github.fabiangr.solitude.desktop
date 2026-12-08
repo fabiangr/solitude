@@ -1,10 +1,12 @@
 [Desktop Entry]
 Name=Solitude
 Comment=A Solitaire game for GNOME Desktop
+Comment[de]=Ein Solitaire-Spiel für den GNOME-Desktop
 Exec=solitude
 Terminal=false
 Type=Application
 Categories=Game;Education;
 Keywords=Solitaire;GNOME;Card Game;
+Keywords[de]=Solitaire;GNOME;Kartenspiel;
 Icon=io.github.fabiangr.solitude
 StartupWMClass=solitude

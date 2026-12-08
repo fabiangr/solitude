@@ -31,20 +31,43 @@ from .board_layout import (
 )
 from .card_widget import CardWidget
 from . import design
+from .i18n import _
 
 if TYPE_CHECKING:
     from .drag import DragState
     from .game import Card, Game, Pile
 
-# Deutsche Namen für Sprachausgabe (Screenreader): Karten und Stapel
-SUIT_NAMES = {"♠": "Pik", "♥": "Herz", "♦": "Karo", "♣": "Kreuz"}
-RANK_NAMES = {
-    "A": "Ass",
-    "K": "König",
-    "Q": "Dame",
-    "J": "Bube",
-    "10": "Zehn",
-}
+# Namen für Sprachausgabe (Screenreader). Jede Bezeichnung steht als
+# literaler gettext-Aufruf (Quellsprache Englisch), damit xgettext sie für
+# den Pot-Katalog findet; übersetzt wird erst beim Beschriften — so gilt zur
+# Laufzeit die gebundene Sprache.
+
+def _suit_name(suit: str) -> str:
+    """Deckfarbe als übersetzter Name (♠/♥/♦/♣), sonst unverändert."""
+    if suit == "♠":
+        return _("Spades")
+    if suit == "♥":
+        return _("Hearts")
+    if suit == "♦":
+        return _("Diamonds")
+    if suit == "♣":
+        return _("Clubs")
+    return suit
+
+
+def _rank_name(rank: str) -> str:
+    """Rang als übersetzter Name (A/K/Q/J/10), sonst unverändert."""
+    if rank == "A":
+        return _("Ace")
+    if rank == "K":
+        return _("King")
+    if rank == "Q":
+        return _("Queen")
+    if rank == "J":
+        return _("Jack")
+    if rank == "10":
+        return _("Ten")
+    return rank
 
 # Zeiger-Rückmeldung: Wo etwas passiert, zeigt der Cursor es an (HIG:
 # Interaktives muss als interaktiv erkennbar sein). Ein Cursor je Name,
@@ -188,35 +211,42 @@ class BoardView(Gtk.Fixed):
     def entry_label(self, card: Card | None, pile: Pile) -> str:
         """Beschriftung eines Brett-Eintrags für Sprachausgabe.
 
-        „Herz Ass, Reihe 3“ bzw. „Leerer Platz, Zielstapel 2“ — Karte und
-        Ort getrennt, damit Screenreader beides ansagen können. Verdeckte
-        Karten nennen nur ihre Lage, nicht ihren Wert.
+        Karte und Ort getrennt („Herz Ass, Reihe 3“), damit Screenreader
+        beides ansagen können. Verdeckte Karten nennen nur ihre Lage, nicht
+        ihren Wert. Die Texte sind gettext-Msgids (englisch in der Quelle);
+        benannte Platzhalter erlauben eine sprachgerechte Reihenfolge.
         """
         place = self._place_name(pile)
         if card is None:
-            return f"Leerer Platz, {place}" if place else "Leerer Platz"
+            if place:
+                return _("Empty slot, %(place)s") % {"place": place}
+            return _("Empty slot")
         if not card.face_up:
-            return f"Verdeckte Karte, {place}" if place else "Verdeckte Karte"
-        rank = RANK_NAMES.get(card.rank, card.rank)
-        suit = SUIT_NAMES.get(card.suit, card.suit)
-        name = f"{suit} {rank}"
-        return f"{name}, {place}" if place else name
+            if place:
+                return _("Hidden card, %(place)s") % {"place": place}
+            return _("Hidden card")
+        rank = _rank_name(card.rank)
+        suit = _suit_name(card.suit)
+        name = _("%(rank)s of %(suit)s") % {"rank": rank, "suit": suit}
+        if place:
+            return _("%(card)s, %(place)s") % {"card": name, "place": place}
+        return name
 
     def _place_name(self, pile: Pile) -> str:
-        """Deutscher Name eines Stapels („Reihe 2“, „Zielstapel 4“, …)."""
+        """Name eines Stapels („Row 2“, „Foundation 4“, …) als Msgid."""
         game = self._game
         if game is None:
             return ""
         if pile is game.stock:
-            return "Nachziehstapel"
+            return _("Draw pile")
         if pile is game.waste:
-            return "Ablagestapel"
+            return _("Discard pile")
         for index, foundation in enumerate(game.foundations):
             if pile is foundation:
-                return f"Zielstapel {index + 1}"
+                return _("Foundation %(number)d") % {"number": index + 1}
         for index, tableau in enumerate(game.tableau):
             if pile is tableau:
-                return f"Reihe {index + 1}"
+                return _("Row %(number)d") % {"number": index + 1}
         return ""
 
     def rescale(self, width: float, height: float, force: bool = False) -> None:

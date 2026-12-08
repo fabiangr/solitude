@@ -36,7 +36,7 @@ Die Farben stammen aus dem frei zugänglichen Archiv von
 Hell/Dunkel folgt dem System-Theme (`Adw.StyleManager`, live). Karten bleiben in
 beiden Varianten Papier — nur Bühne, leere Plätze und Kartenrücken wechseln. Die
 Kontraste sind per Test abgesichert (Suits ≥ 4.5:1, Karte zu Bühne ≥ 3:1 nach
-WCAG 2.2), Karten und Plätze tragen deutsche Beschriftungen für Screenreader.
+WCAG 2.2), Karten und Plätze tragen übersetzte Beschriftungen für Screenreader.
 
 Dasselbe Farbsystem trägt das App-Icon
 (`data/icons/hicolor/scalable/apps/…svg`); die Vorschaukarte für GitHub liegt
@@ -91,6 +91,26 @@ flatpak-builder --user --install --force-clean flatpak-build io.github.fabiangr.
 # Starten
 flatpak run io.github.fabiangr.solitude
 ```
+
+## Sprachen (Internationalisierung)
+
+Die Oberfläche ist mehrsprachig. **Quellsprache und Fallback ist Englisch**
+(die gettext-`msgid`s); Deutsch liegt als Übersetzung vor. Die systemseitig
+eingestellte Sprache wird automatisch berücksichtigt — für alle nicht
+unterstützten Sprachen erscheint Englisch.
+
+| Baustein | Ort |
+| --- | --- |
+| Laufzeit-Setup (Systemsprache binden) | `src/solitude/i18n.py` |
+| Übersetzungen | `po/<sprache>.po` |
+| Unterstützte Sprachen | `po/LINGUAS` |
+| Quelldateien mit Texten | `po/POTFILES.in` |
+
+**Neue Sprache ergänzen:** `cp po/de.po po/<sprache>.po`, `Language` und die
+`msgstr`-Einträge anpassen, den Sprachcode in `po/LINGUAS` eintragen, neu
+bauen. Beim Start aus dem Checkout kompiliert `i18n.py` die `.po`-Dateien per
+`msgfmt` automatisch nach `.mo` (gettext-Tools vorausgesetzt); installiert
+übernimmt Meson (`i18n.gettext`) die Kataloge nach `share/locale`.
 
 ## Tests
 

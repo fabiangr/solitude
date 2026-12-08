@@ -1,0 +1,176 @@
+# Deutsche Übersetzung für Solitude.
+# Quellsprache (msgids) ist Englisch; dieser Katalog liefert Deutsch für die
+# systemseitig deutsche Sprache. Nicht übersetzte Sprachen fallen auf die
+# englischen msgids zurück.
+msgid ""
+msgstr ""
+"Project-Id-Version: solitude\n"
+"Report-Msgid-Bugs-To: https://github.com/fabiangr/solitude/issues\n"
+"POT-Creation-Date: 2026-12-07 00:00+0000\n"
+"PO-Revision-Date: 2026-12-07 00:00+0000\n"
+"Last-Translator: Fabian Grote <fbngrt@posteo.de>\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Button in der Kopfzeile und Eintrag im Primär-Menü
+#: src/solitude/main.py
+msgid "New Game"
+msgstr "Neues Spiel"
+
+#: src/solitude/main.py
+msgid "Start a new game (Ctrl+N)"
+msgstr "Neues Spiel beginnen (Strg+N)"
+
+#: src/solitude/main.py
+msgid "Preferences"
+msgstr "Einstellungen"
+
+#: src/solitude/main.py
+msgid "About"
+msgstr "Info"
+
+#: src/solitude/main.py
+msgid "Start a new game?"
+msgstr "Soll ein neues Spiel begonnen werden?"
+
+#: src/solitude/main.py
+msgid "The current game will be lost."
+msgstr "Das laufende Spiel geht dabei verloren."
+
+#: src/solitude/main.py
+msgid "Yes"
+msgstr "Ja"
+
+#: src/solitude/main.py
+msgid "No"
+msgstr "Nein"
+
+#: src/solitude/main.py
+msgid "Animate card movement"
+msgstr "Kartenbewegung animieren"
+
+#: src/solitude/main.py
+msgid "Cards glide to their new position when played"
+msgstr "Karten gleiten beim Ablegen an ihre neue Position"
+
+#: src/solitude/main.py
+msgid "Ask before starting a new game"
+msgstr "Rückfrage vor neuem Spiel"
+
+#: src/solitude/main.py
+msgid "Ask before discarding a running game"
+msgstr "Vor dem Verwerfen eines laufenden Spiels nachfragen"
+
+#: src/solitude/main.py
+msgid "Game"
+msgstr "Spiel"
+
+#: src/solitude/main.py
+msgid "General"
+msgstr "Allgemein"
+
+#: src/solitude/main.py
+msgid "You won!"
+msgstr "Gewonnen!"
+
+#: src/solitude/main.py
+msgid "All 52 cards are on the foundations."
+msgstr "Alle 52 Karten liegen auf den Zielstapeln."
+
+#: src/solitude/main.py
+msgid "Close"
+msgstr "Schließen"
+
+# --- Sprachausgabe: Stapel -------------------------------------------------
+
+#: src/solitude/board_view.py
+msgid "Draw pile"
+msgstr "Nachziehstapel"
+
+#: src/solitude/board_view.py
+msgid "Discard pile"
+msgstr "Ablagestapel"
+
+#: src/solitude/board_view.py
+#, python-format
+msgid "Foundation %(number)d"
+msgstr "Zielstapel %(number)d"
+
+#: src/solitude/board_view.py
+#, python-format
+msgid "Row %(number)d"
+msgstr "Reihe %(number)d"
+
+# --- Sprachausgabe: Karten und Plätze --------------------------------------
+
+#: src/solitude/board_view.py
+msgid "Empty slot"
+msgstr "Leerer Platz"
+
+#: src/solitude/board_view.py
+#, python-format
+msgid "Empty slot, %(place)s"
+msgstr "Leerer Platz, %(place)s"
+
+#: src/solitude/board_view.py
+msgid "Hidden card"
+msgstr "Verdeckte Karte"
+
+#: src/solitude/board_view.py
+#, python-format
+msgid "Hidden card, %(place)s"
+msgstr "Verdeckte Karte, %(place)s"
+
+#: src/solitude/board_view.py
+#, python-format
+msgid "%(rank)s of %(suit)s"
+msgstr "%(suit)s %(rank)s"
+
+#: src/solitude/board_view.py
+#, python-format
+msgid "%(card)s, %(place)s"
+msgstr "%(card)s, %(place)s"
+
+# --- Sprachausgabe: Farben (Suits) -----------------------------------------
+
+#: src/solitude/board_view.py
+msgid "Spades"
+msgstr "Pik"
+
+#: src/solitude/board_view.py
+msgid "Hearts"
+msgstr "Herz"
+
+#: src/solitude/board_view.py
+msgid "Diamonds"
+msgstr "Karo"
+
+#: src/solitude/board_view.py
+msgid "Clubs"
+msgstr "Kreuz"
+
+# --- Sprachausgabe: Ränge ---------------------------------------------------
+
+#: src/solitude/board_view.py
+msgid "Ace"
+msgstr "Ass"
+
+#: src/solitude/board_view.py
+msgid "King"
+msgstr "König"
+
+#: src/solitude/board_view.py
+msgid "Queen"
+msgstr "Dame"
+
+#: src/solitude/board_view.py
+msgid "Jack"
+msgstr "Bube"
+
+#: src/solitude/board_view.py
+msgid "Ten"
+msgstr "Zehn"

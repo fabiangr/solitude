@@ -42,7 +42,8 @@ from .settings import (
     Preferences,
     prepare_dev_schema,
 )
-from . import design
+from . import design, i18n
+from .i18n import _
 
 # ---------------------------------------------------------------------------
 # Dialog-Konstanten
@@ -244,20 +245,20 @@ class MainWindow(Gtk.Window):
     @staticmethod
     def _build_new_game_button() -> Gtk.Button:
         """Primäraktion „Neues Spiel“, gebunden an die App-Action (Strg+N)."""
-        new_button = Gtk.Button(label="Neues Spiel")
+        new_button = Gtk.Button(label=_("New Game"))
         # GNOME-Pattern: Button löst die App-Action aus statt eines Signals
         new_button.set_action_name("app.new-game")
-        new_button.set_tooltip_text("Neues Spiel beginnen (Strg+N)")
+        new_button.set_tooltip_text(_("Start a new game (Ctrl+N)"))
         return new_button
 
     @staticmethod
     def _build_primary_menu_button() -> Gtk.MenuButton:
         """Primär-Menü (Hamburger) mit den App-Actions — HIG-üblich oben rechts."""
         menu = Gio.Menu()
-        menu.append("Neues Spiel", "app.new-game")
+        menu.append(_("New Game"), "app.new-game")
         section = Gio.Menu()
-        section.append("Einstellungen", "app.preferences")
-        section.append("Info", "app.about")
+        section.append(_("Preferences"), "app.preferences")
+        section.append(_("About"), "app.about")
         menu.append_section(None, section)
 
         menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic")
@@ -331,11 +332,11 @@ class MainWindow(Gtk.Window):
             self.new_game()
             return
         dialog = Adw.AlertDialog(
-            heading="Soll ein neues Spiel begonnen werden?",
-            body="Das laufende Spiel geht dabei verloren.",
+            heading=_("Start a new game?"),
+            body=_("The current game will be lost."),
         )
-        dialog.add_response(CONFIRM_RESPONSE_YES, "Ja")
-        dialog.add_response(CONFIRM_RESPONSE_NO, "Nein")
+        dialog.add_response(CONFIRM_RESPONSE_YES, _("Yes"))
+        dialog.add_response(CONFIRM_RESPONSE_NO, _("No"))
         dialog.set_response_appearance(
             CONFIRM_RESPONSE_YES, Adw.ResponseAppearance.SUGGESTED
         )
@@ -387,12 +388,12 @@ class MainWindow(Gtk.Window):
     def _build_preferences_page(self) -> Adw.PreferencesPage:
         """Seite 'Allgemein' mit den Verhaltens-Schaltern."""
         row_animate = Adw.SwitchRow(
-            title="Kartenbewegung animieren",
-            subtitle="Karten gleiten beim Ablegen an ihre neue Position",
+            title=_("Animate card movement"),
+            subtitle=_("Cards glide to their new position when played"),
         )
         row_confirm = Adw.SwitchRow(
-            title="Rückfrage vor neuem Spiel",
-            subtitle="Vor dem Verwerfen eines laufenden Spiels nachfragen",
+            title=_("Ask before starting a new game"),
+            subtitle=_("Ask before discarding a running game"),
         )
         self._prefs.bind_switch(KEY_ANIMATE_MOVES, row_animate)
         self._prefs.bind_switch(KEY_CONFIRM_NEW_GAME, row_confirm)
@@ -401,10 +402,10 @@ class MainWindow(Gtk.Window):
             KEY_CONFIRM_NEW_GAME: row_confirm,
         }
 
-        group = Adw.PreferencesGroup(title="Spiel")
+        group = Adw.PreferencesGroup(title=_("Game"))
         group.add(row_animate)
         group.add(row_confirm)
-        page = Adw.PreferencesPage(title="Allgemein")
+        page = Adw.PreferencesPage(title=_("General"))
         page.add(group)
         return page
 
@@ -426,11 +427,11 @@ class MainWindow(Gtk.Window):
         if self.game.is_won and not self._win_dialog_open:
             self._win_dialog_open = True
             dialog = Adw.AlertDialog(
-                heading="Gewonnen!",
-                body="Alle 52 Karten liegen auf den Zielstapeln.",
+                heading=_("You won!"),
+                body=_("All 52 cards are on the foundations."),
             )
-            dialog.add_response(WIN_RESPONSE_NEW_GAME, "Neues Spiel")
-            dialog.add_response(WIN_RESPONSE_CLOSE, "Schließen")
+            dialog.add_response(WIN_RESPONSE_NEW_GAME, _("New Game"))
+            dialog.add_response(WIN_RESPONSE_CLOSE, _("Close"))
             dialog.set_response_appearance(
                 WIN_RESPONSE_NEW_GAME, Adw.ResponseAppearance.SUGGESTED
             )
@@ -461,6 +462,7 @@ class MainWindow(Gtk.Window):
 
 def main() -> int:
     """Einstiegspunkt: gibt den Exit-Code der Anwendung zurück."""
+    i18n.install()  # Sprache/Textdomain binden — vor dem Bau der Oberfläche
     prepare_dev_schema()  # Checkout-Start: Schema aus data/ bereitstellen
     app = SolitudeApp()
     return app.run()

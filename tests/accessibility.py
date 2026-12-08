@@ -7,9 +7,12 @@ Der Zeiger zeigt an, wo etwas passiert: Offene Karten sind greifbar
 Karten behalten den Standardzeiger.
 """
 
-from ui_support import UIDragTestCase, card
+import unittest
+
+from ui_support import TRANSLATIONS_AVAILABLE, UIDragTestCase, card
 
 
+@unittest.skipUnless(TRANSLATIONS_AVAILABLE, "gettext-Katalog (de) nicht verfügbar")
 class ScreenReaderLabels(UIDragTestCase):
     def _label(self, pile):
         return self._top_entry(pile)[0].label

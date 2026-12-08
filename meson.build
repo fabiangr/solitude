@@ -46,6 +46,7 @@ py.install_sources(
     'src/solitude/main.py',
     'src/solitude/game.py',
     'src/solitude/glide.py',
+    'src/solitude/i18n.py',
     'src/solitude/settings.py',
     'src/solitude/card_widget.py',
     'src/solitude/design.py',
@@ -90,6 +91,11 @@ install_data(
   'data/icons/hicolor/scalable/apps/io.github.fabiangr.solitude-symbolic.svg',
   install_dir: join_paths(datadir, 'icons', 'hicolor', 'scalable', 'apps'),
 )
+
+# Übersetzungen (gettext): Pot-Katalog aus po/POTFILES.in, kompilierte
+# Kataloge nach <prefix>/share/locale. Quellsprache ist Englisch (Fallback);
+# weitere Sprachen ergeben sich aus po/LINGUAS.
+subdir('po')
 
 # Unit-Tests (Spielmechanik GTK-frei; UI-Tests überspringen sich ohne Anzeige).
 # Die Testfälle liegen in thematischen Dateien tests/<thema>.py; die
