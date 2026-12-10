@@ -13,6 +13,17 @@ runtime-version: '51'
 sdk: org.gnome.Sdk
 command: solitude
 
+# Übersetzungen in die App einbetten statt in eine separate .Locale-Erweiterung
+# auszulagern. flatpak-builder setzt `separate-locales` standardmäßig auf true:
+# Die Kataloge landen dann unter /app/share/runtime/locale/<sprache> in der
+# Erweiterung <APP_ID>.Locale, und /app/share/locale/<sprache> verweist nur
+# per Symlink dorthin. Beim Installieren aus einem Repository zieht Flatpak die
+# passende Erweiterung automatisch nach — ein Einzeldatei-Bundle
+# (`flatpak build-bundle`, unser Release-Weg) enthält aber ausschließlich den
+# App-Ref. Dann fehlt der Katalog, gettext fällt auf die englischen msgids
+# zurück und die App bleibt trotz deutscher Systemsprache englisch.
+separate-locales: false
+
 finish-args:
   # Wayland bevorzugt; X11 nur als Rückfall (fallback-x11)
   - --socket=wayland

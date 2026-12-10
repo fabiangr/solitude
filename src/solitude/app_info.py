@@ -12,6 +12,6 @@ wie es die GNOME-Konvention für GitHub-Projekte vorsieht.
 
 APP_ID = "io.github.fabiangr.solitude"  # Reverse-DNS zur Repo-URL (APP_WEBSITE)
 APP_NAME = "Solitude"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_DEVELOPER = "Fabian Grote"
 APP_WEBSITE = "https://github.com/fabiangr/solitude"

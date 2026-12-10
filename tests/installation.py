@@ -6,6 +6,11 @@ ImportError ab; fehlt eine Ressource, fehlen Icon, Desktop-Eintrag oder
 GSettings-Schema. Beim Start aus dem Checkout fällt beides nicht auf, weil
 dort die Dev-Fallbacks (dev_checkout) greifen — deshalb prüfen diese Tests
 die Installationsliste direkt.
+
+Für Flatpak gilt zusätzlich: Das Release ist ein Einzeldatei-Bundle, und
+`flatpak build-bundle` packt nur den App-Ref ein. Übersetzungen müssen
+deshalb in der App liegen — lagert flatpak-builder sie in die separate
+`.Locale`-Erweiterung aus, fehlt der Katalog in jedem Bundle.
 """
 import re
 import unittest
@@ -75,6 +80,15 @@ class FlatpakManifest(unittest.TestCase):
         # then: es baut gegen die GNOME-Runtime (nicht gegen den Host)
         self.assertEqual("org.gnome.Platform", manifest_value("runtime"))
         self.assertEqual("org.gnome.Sdk", manifest_value("sdk"))
+
+    def should_ship_translations_inside_the_app(self):
+        # given: das Flatpak-Manifest (Release = Einzeldatei-Bundle)
+        # when: flatpak-builder die Übersetzungen auslagern würde
+        #       (Default separate-locales: true → .Locale-Erweiterung)
+        # then: bleibt der Katalog in der App — das Bundle enthält nur den
+        #       App-Ref, sonst fehlt die Erweiterung und die App bleibt
+        #       trotz deutscher Systemsprache englisch
+        self.assertEqual("false", manifest_value("separate-locales"))
 
 
 if __name__ == "__main__":

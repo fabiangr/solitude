@@ -34,6 +34,13 @@
   <url type="bugtracker">https://github.com/fabiangr/solitude/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.0.1" date="2026-12-10">
+      <description>
+        <p>Fehlerbehebung: Die deutschen Übersetzungen sind jetzt Teil des
+        Flatpak-Bundles. Die App erscheint damit auch aus der Einzeldatei auf
+        deutschen Systemen auf Deutsch.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-05">
       <description>
         <p>Erste Version: spielbares Klondike mit Drag &amp; Drop,

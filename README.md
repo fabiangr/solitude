@@ -61,7 +61,7 @@ Jede Version liegt zusätzlich als Einzeldatei auf der GitHub-Release-Seite
 für eine neue Version das neue Bundle installieren.
 
 ```bash
-flatpak install --user ./solitude-1.0.0.flatpak
+flatpak install --user ./solitude-1.0.1.flatpak
 flatpak run io.github.fabiangr.solitude
 ```
 
