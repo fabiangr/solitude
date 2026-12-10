@@ -6,6 +6,14 @@
 
 Klassisches Klondike-Solitaire für den GNOME-Desktop — nativ mit GTK 4 und libadwaita.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="data/branding/screenshot-dark.png">
+    <img src="data/branding/screenshot-light.png" width="800"
+         alt="Solitude: Klondike-Spielbrett mit Karten, Zielstapeln und Ablagestapel">
+  </picture>
+</p>
+
 - Karten per Drag & Drop verschieben oder per Doppelklick auf den passenden Zielstapel befördern
 - Neues Spiel mit `Strg+N`, Einstellungen mit `Strg+Komma`
 - Fenstergröße, Kartenanimation und Rückfrage vor einem neuen Spiel werden dauerhaft gespeichert

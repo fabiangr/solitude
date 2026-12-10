@@ -1,5 +1,15 @@
 # Branding-Assets
 
+## Screenshots
+
+`screenshot-light.png` und `screenshot-dark.png` zeigen ein Mittelspiel mit
+deutscher Oberfläche in beiden Themes. Die README bindet sie per `<picture>`
+mit `prefers-color-scheme` ein (hell/dunkel folgt der GitHub-Einstellung).
+Gerendert aus dem laufenden Fenster in 2× Auflösung, ohne Nachbearbeitung —
+nach Design-Änderungen neu aufnehmen.
+
+## Social Preview
+
 `social-preview.svg` ist die Zeichenquelle der GitHub-Vorschau (1280×640),
 `social-preview.png` das gerenderte Bild. Beide verwenden die Farben und die
 Kartenform des App-Icons (`data/icons/hicolor/scalable/apps/…svg`, Werte aus
