@@ -5,8 +5,8 @@
 # Start:
 #   flatpak run io.github.fabiangr.solitude
 #
-# Quelle ist das lokale Verzeichnis (Entwickler-Build). Für eine spätere
-# Flathub-Veröffentlichung wird die Quelle auf den Git-Checkout umgestellt.
+# Quelle ist das lokale Verzeichnis — dieses Manifest baut den Arbeitsbaum
+# (Entwickler-Build, CI-Bundle).
 app-id: io.github.fabiangr.solitude
 runtime: org.gnome.Platform
 runtime-version: '51'
@@ -28,3 +28,14 @@ modules:
     sources:
       - type: dir
         path: .
+        # Entwicklungs-Artefakte gehören nicht in die Build-Quelle: Sie werden
+        # zwar nicht installiert, aber sonst bei jedem Build mitkopiert.
+        skip:
+          - .git
+          - .venv
+          - .flatpak-builder
+          - build
+          - flatpak-build
+          - build-flatpak
+          - repo
+          - memory-bank

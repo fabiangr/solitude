@@ -7,7 +7,7 @@ GSettings-Schema und Desktop-Eintrag in data/ folgen dem Wert von
 APP_ID (Konvention: <APP_ID>.gschema.xml / <APP_ID>.desktop). Die
 APP_ID ist das Reverse-DNS-Gegenstück zur Repo-URL in APP_WEBSITE
 (https://github.com/fabiangr/solitude → io.github.fabiangr.solitude),
-wie es GNOME/Flathub für GitHub-Projekte vorsehen.
+wie es die GNOME-Konvention für GitHub-Projekte vorsieht.
 """
 
 APP_ID = "io.github.fabiangr.solitude"  # Reverse-DNS zur Repo-URL (APP_WEBSITE)

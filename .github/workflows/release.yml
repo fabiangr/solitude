@@ -1,0 +1,56 @@
+# Release: baut das Flatpak aus dem getaggten Stand und hängt das
+# Einzeldatei-Bundle an das GitHub-Release.
+#
+# Auslöser: Tag-Push (z. B. v1.0.0). Lokal äquivalent:
+#   flatpak-builder --user --disable-rofiles-fuse --install-deps-from=flathub \
+#     --repo=repo --force-clean build-flatpak io.github.fabiangr.solitude.yml
+#   flatpak build-bundle repo solitude-1.0.0.flatpak io.github.fabiangr.solitude
+#
+# Installation beim Nutzer:
+#   flatpak install --user ./solitude-1.0.0.flatpak
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write  # Release anlegen und Bundle hochladen
+
+jobs:
+  bundle:
+    name: Flatpak-Bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flatpak und Metadaten-Werkzeuge installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder appstream desktop-file-utils
+          flatpak remote-add --if-not-exists --user flathub \
+            https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      # Kein Release mit kaputten Metadaten: Fehler in Metainfo oder
+      # Desktop-Eintrag brechen den Workflow ab.
+      - name: Metadaten prüfen
+        run: |
+          appstreamcli validate --pedantic data/io.github.fabiangr.solitude.metainfo.xml
+          desktop-file-validate data/io.github.fabiangr.solitude.desktop
+
+      # Das Manifest nutzt type: dir — gebaut wird also genau der getaggte
+      # Checkout. Der Bundle-Name trägt die Version ohne führendes "v".
+      - name: Bundle bauen
+        run: |
+          flatpak-builder --user --disable-rofiles-fuse --install-deps-from=flathub \
+            --repo=repo --force-clean build-flatpak io.github.fabiangr.solitude.yml
+          flatpak build-bundle repo "solitude-${GITHUB_REF_NAME#v}.flatpak" \
+            io.github.fabiangr.solitude
+          ls -lh ./*.flatpak
+
+      - name: Bundle ans Release hängen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: solitude-*.flatpak
+          generate_release_notes: true

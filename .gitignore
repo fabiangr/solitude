@@ -15,6 +15,10 @@ build/
 # Flatpak-Build-Artefakte
 /.flatpak-builder/
 /flatpak-build/
+# Release-Build (Bundle + OSTree-Repo, siehe .github/workflows/release.yml)
+/build-flatpak/
+/repo/
+*.flatpak
 
 # Editor-Artefakte
 *.swp
@@ -25,3 +29,7 @@ memory-bank/
 
 # Generierte gettext-Vorlage (Meson-Ziel: ninja -C build solitude-pot)
 /po/solitude.pot
+
+# Generiertes GSettings-Schema (prepare_dev_schema kompiliert bei Bedarf
+# nach /tmp; im Repo hat es nichts zu suchen)
+/data/gschemas.compiled

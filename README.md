@@ -92,6 +92,19 @@ flatpak-builder --user --install --force-clean flatpak-build io.github.fabiangr.
 flatpak run io.github.fabiangr.solitude
 ```
 
+### Flatpak-Bundle
+
+Jede Version liegt zusätzlich als Einzeldatei-Bundle auf der
+GitHub-Release-Seite (`solitude-<version>.flatpak`):
+
+```bash
+flatpak install --user ./solitude-1.0.0.flatpak
+flatpak run io.github.fabiangr.solitude
+```
+
+Ein Bundle hat keine automatischen Updates — für eine neue Version das neue
+Bundle installieren.
+
 ## Sprachen (Internationalisierung)
 
 Die Oberfläche ist mehrsprachig. **Quellsprache und Fallback ist Englisch**
@@ -122,7 +135,7 @@ meson test -C build                               # oder über Meson
 
 ## Entstehung
 
-Gebaut mit [Cline](https://cline.bot) und [GLM-5.3-Flash](https://z.ai/blog/glm-5.3-flash).
+Gebaut mit [Cline](https://cline.bot), [Deepseek](https://www.deepseek.com/en/news/deepseek-v4-1-flash/) und [GLM](https://z.ai/blog/glm-5.3-flash).
 
 ## Lizenz
 

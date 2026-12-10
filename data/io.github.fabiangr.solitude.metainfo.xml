@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AppStream-Metainfo für Software-Center und Flathub.
+<!-- AppStream-Metainfo für das Software-Center.
      Gültigkeit: appstreamcli validate data/io.github.fabiangr.solitude.metainfo.xml -->
 <component type="desktop-application">
   <id>io.github.fabiangr.solitude</id>
@@ -23,6 +23,9 @@
       Spiel) werden über GSettings dauerhaft gespeichert.
     </p>
   </description>
+  <categories>
+    <category>Game</category>
+  </categories>
   <developer id="github.com/fabiangr">
     <name>Fabian Grote</name>
   </developer>

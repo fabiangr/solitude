@@ -36,20 +36,26 @@ endif
 prefix = get_option('prefix')
 datadir = join_paths(prefix, get_option('datadir'))
 
-# Python-Paket (z. B. lib/python3.X/site-packages/solitude)
+# Python-Paket (z. B. lib/python3.X/site-packages/solitude).
+# Jedes Modul aus src/solitude/ muss hier stehen: Was fehlt, fehlt auch in
+# der Installation (Meson, Flatpak, Distribution) und die App bricht beim
+# Start mit ImportError ab. Die Liste ist deshalb alphabetisch sortiert und
+# wird von tests/installation.py auf Vollständigkeit geprüft.
 py.install_sources(
   [
     'src/solitude/__init__.py',
     'src/solitude/app_info.py',
     'src/solitude/board_layout.py',
     'src/solitude/board_view.py',
-    'src/solitude/main.py',
+    'src/solitude/card_widget.py',
+    'src/solitude/design.py',
+    'src/solitude/dev_checkout.py',
+    'src/solitude/drag.py',
     'src/solitude/game.py',
     'src/solitude/glide.py',
     'src/solitude/i18n.py',
+    'src/solitude/main.py',
     'src/solitude/settings.py',
-    'src/solitude/card_widget.py',
-    'src/solitude/design.py',
   ],
   subdir: 'solitude',
 )
@@ -78,7 +84,7 @@ install_data(
   install_dir: join_paths(datadir, 'applications'),
 )
 
-# AppStream-Metainfo (Software-Center, Flathub)
+# AppStream-Metainfo (Software-Center)
 install_data(
   'data/io.github.fabiangr.solitude.metainfo.xml',
   install_dir: join_paths(datadir, 'metainfo'),
