@@ -63,9 +63,6 @@ class Deck:
     def __init__(self):
         self._cards = [Card(suit, rank) for suit in SUITS for rank in RANKS]
 
-    def __len__(self) -> int:
-        return len(self._cards)
-
     def shuffle(self) -> None:
         random.shuffle(self._cards)
 

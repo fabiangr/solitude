@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Brett-Ansicht für Solitude: Karten-Widgets positionieren und befragen.
 
-Das BoardView-Widget (ein Gtk.Fixed) besitzt die Karten-Einträge, den
-Anzeige-Maßstab und die Schwebekarten eines Drags; es beantwortet
+Das BoardView-Widget (ein Gtk.Fixed) besitzt die Karten-Einträge, die
+feste Kartengröße und die Schwebekarten eines Drags; es beantwortet
 räumliche Fragen (Treffertest, Überlappungs-Ziel) und wendet den
 Brett-Maßstab an. Die Spielregeln bleiben im Modell (game.py), die
 Eingabe-Interpretation im Fenster (main.py) — Regeln fließen nur als
@@ -102,7 +102,6 @@ class BoardView(Gtk.Fixed):
         self._game: Game | None = None  # Positionsquelle der Einträge
         # (CardWidget, Basis-X, Basis-Y, Stapel) — Positionen in Brett-Grundriss
         self._entries: list[tuple[CardWidget, int, float, Pile]] = []
-        self._scale = CARD_SCALE  # fester Brett-Maßstab (fensterunabhängig)
         self._origin_x = 0  # Pixel-Ursprung des Bretts im Sichtfeld
         self._origin_y = 0  # (horizontal zentriert, oben bündig)
         # Offset-Budget der Säulen (Grundriss-Pixel); vor dem ersten
@@ -137,8 +136,8 @@ class BoardView(Gtk.Fixed):
 
     @property
     def scale(self) -> float:
-        """Aktueller Brett-Maßstab (mit CARD_SCALE fest)."""
-        return self._scale
+        """Brett-Maßstab — mit CARD_SCALE fest (fensterunabhängig)."""
+        return CARD_SCALE
 
     @property
     def origin(self) -> tuple[int, int]:
@@ -147,8 +146,8 @@ class BoardView(Gtk.Fixed):
 
     def pixel_position(self, x: float, y: float) -> tuple[int, int]:
         """Grundriss-Position → Viewport-Pixel (Maßstab + Brett-Ursprung)."""
-        return (round(x * self._scale) + self._origin_x,
-                round(y * self._scale) + self._origin_y)
+        return (round(x * CARD_SCALE) + self._origin_x,
+                round(y * CARD_SCALE) + self._origin_y)
 
     @property
     def budget(self) -> float:
@@ -265,14 +264,12 @@ class BoardView(Gtk.Fixed):
         """
         if width <= 0 or height <= 0:
             return  # vor dem ersten echten Layout-Pass
-        scale = CARD_SCALE
-        origin_x, origin_y = board_origin(width, scale)
-        budget = offset_budget(height - origin_y, scale)
+        origin_x, origin_y = board_origin(width)
+        budget = offset_budget(height - origin_y)
         if (not force
                 and (origin_x, origin_y) == (self._origin_x, self._origin_y)
                 and abs(budget - self._budget) < 1e-3):
             return  # Layout unverändert
-        self._scale = scale
         self._origin_x = origin_x
         self._origin_y = origin_y
         self._budget = budget
@@ -346,8 +343,8 @@ class BoardView(Gtk.Fixed):
         """Oberstes Karten-Widget am Punkt (skalierte Board-Koordinaten)."""
         for widget, x, y, pile in reversed(self._entries):
             wx, wy = self.pixel_position(x, y)
-            if (wx <= px < wx + round(CARD_WIDTH * self._scale)
-                    and wy <= py < wy + round(CARD_HEIGHT * self._scale)):
+            if (wx <= px < wx + round(CARD_WIDTH * CARD_SCALE)
+                    and wy <= py < wy + round(CARD_HEIGHT * CARD_SCALE)):
                 return widget, x, y, pile
         return None
 
@@ -366,14 +363,14 @@ class BoardView(Gtk.Fixed):
         überdecken, unabhängig von der genauen Cursor-Position.
         Der Quellstapel wird nie gewählt.
         """
-        card_w = round(CARD_WIDTH * self._scale)
-        card_h = round(CARD_HEIGHT * self._scale)
+        card_w = round(CARD_WIDTH * CARD_SCALE)
+        card_h = round(CARD_HEIGHT * CARD_SCALE)
         gx, gy = drag.last_px, drag.last_py
         gw, gh = card_w, card_h
         if len(drag.cards) > 1:
             # Folgekarten ragen unterhalb des obersten Blatts heraus
             gh += round(
-                (len(drag.cards) - 1) * drag.tail_offset * self._scale
+                (len(drag.cards) - 1) * drag.tail_offset * CARD_SCALE
             )
 
         # Sichtbar oberstes Blatt je Stapel: Die Einträge liegen in
@@ -410,6 +407,6 @@ class BoardView(Gtk.Fixed):
         ghost = Gtk.Fixed()
         for index, seq_card in enumerate(cards):
             layer = CardWidget(seq_card, face_up=True, palette=self._palette)
-            ghost.put(layer, 0, round(index * tail_offset * self._scale))
+            ghost.put(layer, 0, round(index * tail_offset * CARD_SCALE))
         self.put(ghost, px, py)
         return ghost

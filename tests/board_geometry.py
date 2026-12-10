@@ -34,7 +34,7 @@ class BoardOrigin(unittest.TestCase):
         width = 1000
 
         # when: der Brett-Ursprung berechnet wird
-        origin_x, origin_y = board_origin(width, CARD_SCALE)
+        origin_x, origin_y = board_origin(width)
         board_w = round(BOARD_DESIGN_WIDTH * CARD_SCALE)
 
         # then: gleichmäßiger Rand links/rechts, das Brett sitzt oben bündig
@@ -44,7 +44,7 @@ class BoardOrigin(unittest.TestCase):
     def should_clamp_the_origin_for_smaller_areas(self):
         # given: ein Bereich, der schmaler als das Brett ist
         # when: der Ursprung berechnet wird
-        origin_x, origin_y = board_origin(100, CARD_SCALE)
+        origin_x, origin_y = board_origin(100)
 
         # then: er bleibt bei 0 — der Bereich clippt lediglich die Ränder
         self.assertEqual((origin_x, origin_y), (0, 0))
@@ -72,7 +72,7 @@ class OffsetBudget(unittest.TestCase):
         for height in heights:
             with self.subTest(height=height):
                 self.assertGreaterEqual(
-                    offset_budget(height, CARD_SCALE),
+                    offset_budget(height),
                     DESIGN_OFFSET_BUDGET - 1e-9,
                 )
 
@@ -81,7 +81,7 @@ class OffsetBudget(unittest.TestCase):
         # when: der höhere Bereich verglichen wird
         # then: zusätzliche Höhe kommt den Säulen zugute (Brett oben bündig)
         self.assertGreater(
-            offset_budget(900, CARD_SCALE), offset_budget(600, CARD_SCALE)
+            offset_budget(900), offset_budget(600)
         )
 
 

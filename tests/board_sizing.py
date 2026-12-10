@@ -74,7 +74,7 @@ class ConstantCardSize(UIDragTestCase):
         # then: der Ursprung ist horizontal zentriert, oben bündig
         self.assertEqual(
             self.win.board.origin,
-            board_origin(vp.get_width(), scale),
+            board_origin(vp.get_width()),
         )
         origin_x, origin_y = self.win.board.origin
         self.assertAlmostEqual(
@@ -156,7 +156,7 @@ class LongPiles(UIDragTestCase):
         # then: der Versatz entspricht exakt dem Budget des sichtbaren
         # Bereichs unterhalb des Bretts
         budget = offset_budget(
-            vp.get_height() - self.win.board.origin[1], self.win.board.scale
+            vp.get_height() - self.win.board.origin[1]
         )
         self.assertAlmostEqual(
             self._open_gap(pile), pile_offsets(6, 13, budget)[1], places=9,

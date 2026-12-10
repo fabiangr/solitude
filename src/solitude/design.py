@@ -8,7 +8,7 @@ colorcombinations.org (Sanzo Wadas *Dictionary of Color Combinations*,
 
 * **Celadon & Unbleached** — https://colorcombinations.org/palettes/seiji-kinari/
   Ruhiges Seladongrün für das Spielfeld, ungebleichtes Papierweiß für die
-  Karten, gedämpftes Salbeigrau für Linien.
+  Karten, gedämpftes Salbeigrau für leere Plätze.
 * **Pale Blue & Vermillion** — https://colorcombinations.org/palettes/asagi-shu/
   浅葱-Blau für den Kartenrücken im dunklen Theme, Zinnoberrot als Akzent
   für Interaktions-Rückmeldung.
@@ -35,18 +35,17 @@ from string import Template
 # Rohfarben der Leitpaletten (Hex, wie auf colorcombinations.org)
 # ---------------------------------------------------------------------------
 
-CELADON = "#8DB6A5"        # 青磁 — Bühne (Spielfeld) im hellen Theme
-CELADON_DEEP = "#6B857A"   # 青磁, ins Dunkle gezogen — Figur/Grund zur Papierkarte
+CELADON_DEEP = "#6B857A"   # 青磁, ins Dunkle gezogen — Bühne im hellen Theme
 UNBLEACHED = "#F3EBDA"     # 生成 — Papierweiß der Karten
-SAGE = "#6E7B6A"           # gedämpftes Salbeigrau für Linien und leere Plätze
+SAGE = "#6E7B6A"           # gedämpftes Salbeigrau für leere Plätze
 
 ASAGI = "#6B9BB0"          # 浅葱 — Kartenrücken im dunklen Theme
 VERMILLION = "#D8453A"     # 朱 — Akzent für Interaktions-Rückmeldung
 CRIMSON = "#9A2A2A"        # 紅 — Herz und Karo (Palette „Crimson & Navy“)
 SUMI = "#2B2B2B"           # 墨 — Pik und Kreuz
 
-# Dunkle Bühne: eigenständiger Ton aus CELADON + SUMI — die Palette liefert
-# keine dunkle Variante, deshalb hier als abgedunkelte Mischung notiert.
+# Dunkle Bühne: eigene, abgedunkelte Mischung aus Celadon-Grün und Sumi —
+# die Palette liefert keine dunkle Variante.
 PINE = "#28362F"           # 松葉 — Bühne im dunklen Theme und Kartenrücken hell
 
 # ---------------------------------------------------------------------------
@@ -107,8 +106,7 @@ class Palette:
     """
 
     board: str
-    board_line: str
-    board_line_alpha: float
+    frame_line_alpha: float
     slot_fill: str
     slot_fill_alpha: float
     slot_border: str
@@ -127,10 +125,6 @@ class Palette:
     @property
     def board_rgb(self) -> Color:
         return rgb(self.board)
-
-    @property
-    def board_line_rgb(self) -> Color:
-        return rgb(self.board_line)
 
     @property
     def slot_fill_rgb(self) -> Color:
@@ -171,8 +165,7 @@ class Palette:
 
 LIGHT = Palette(
     board=CELADON_DEEP,
-    board_line=SAGE,
-    board_line_alpha=0.22,
+    frame_line_alpha=0.22,
     slot_fill=SAGE,
     slot_fill_alpha=0.30,
     slot_border=UNBLEACHED,
@@ -190,8 +183,7 @@ LIGHT = Palette(
 
 DARK = Palette(
     board=PINE,
-    board_line=CELADON,
-    board_line_alpha=0.16,
+    frame_line_alpha=0.16,
     slot_fill=UNBLEACHED,
     slot_fill_alpha=0.10,
     slot_border=UNBLEACHED,
@@ -243,6 +235,7 @@ def board_css(dark: bool) -> str:
     return Template(BOARD_CSS).substitute(
         radius=RADIUS_BOARD,
         board=palette.board,
+        # Innenlinie in Papierfarbe — die Deckkraft trennt die Themes
         line=palette.card_face,
-        line_alpha=palette.board_line_alpha,
+        line_alpha=palette.frame_line_alpha,
     )

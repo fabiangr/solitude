@@ -66,9 +66,7 @@ CARD_SCALE = ((MIN_WINDOW_WIDTH - 2 * BOARD_MARGINS - 2 * BOARD_PADDING
                - FIT_SLACK_PX) / BOARD_DESIGN_WIDTH)
 
 
-def board_origin(
-        width: float, scale: float
-) -> tuple[int, int]:
+def board_origin(width: float) -> tuple[int, int]:
     """Pixel-Ursprung des Bretts: horizontal zentriert, oben bündig.
 
     Das Brett behält seine feste Größe (CARD_SCALE); horizontal verteilt
@@ -79,12 +77,12 @@ def board_origin(
     der Mindestfenstergröße tritt das nie ein).
     """
     return (
-        max(0, round((width - BOARD_DESIGN_WIDTH * scale) / 2)),
+        max(0, round((width - BOARD_DESIGN_WIDTH * CARD_SCALE) / 2)),
         0,
     )
 
 
-def offset_budget(available_height: float, scale: float) -> float:
+def offset_budget(available_height: float) -> float:
     """Spielraum für Säulen-Versätze in Grundriss-Pixeln.
 
     Maßgeblich ist der wirklich sichtbare Bereich unterhalb des Brett-
@@ -94,7 +92,7 @@ def offset_budget(available_height: float, scale: float) -> float:
     darüber — bei hohen Fenstern deutlich darüber: Zusätzlicher Platz
     kommt den Säulen zugute, statt ungenutzt zu bleiben.
     """
-    return (available_height - FIT_SLACK_PX) / scale - TABLEAU_TOP - CARD_HEIGHT
+    return (available_height - FIT_SLACK_PX) / CARD_SCALE - TABLEAU_TOP - CARD_HEIGHT
 
 
 def pile_offsets(
