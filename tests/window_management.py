@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Fenster: Größen merken und Mindestgröße erzwingen.
 
 Beim Schließen wird die aktuelle Fenstergröße gesichert und beim Start

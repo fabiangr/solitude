@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """GSettings-Zugriff für Solitude.
 
 Kapselt Schema-ID, Key-Namen und Fallback-Defaults an einer Stelle:

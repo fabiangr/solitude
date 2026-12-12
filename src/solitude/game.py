@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Spielmodell für Solitude: Karten, Stapel und Klondike-Regeln.
 
 Reines Datenmodell ohne GTK-Bezug: Karten und Stapeltypen (Stock,

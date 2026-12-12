@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Installation: Was installiert wird, muss vollständig sein.
 
 Meson, Flatpak und jede Distribution bauen aus derselben Quelle. Fehlt in

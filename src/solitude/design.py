@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Design-System für Solitude: Farbpaletten, Radien und Kontrast-Helfer.
 
 Eine Quelle für alle Farben der Anwendung. Die beiden Leitpaletten stammen

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Internationalisierung (gettext) für Solitude — Grundgerüst für Sprachen.
 
 Aufbau nach den GNOME-/GTK-Konventionen für gettext:

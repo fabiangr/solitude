@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Gleit-Animation: Karten wandern sanft an ihre neue Position.
 
 Das Brett wird erst neu aufgebaut, wenn die Schwebekarten an ihrem

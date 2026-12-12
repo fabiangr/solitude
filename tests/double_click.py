@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Doppelklick: Schwellen und Wirkung auf Tableau-/Waste-Karten.
 
 Doppelklick befördert die oberste Karte regelkonform auf die erste

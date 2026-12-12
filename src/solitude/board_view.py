@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Brett-Ansicht für Solitude: Karten-Widgets positionieren und befragen.
 
 Das BoardView-Widget (ein Gtk.Fixed) besitzt die Karten-Einträge, die

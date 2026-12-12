@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Aufnahme-Regeln: Was darf von welchem Stapel genommen werden?
 
 take_sequence liefert nur regelkonform Entnehmbares: der Stock nie,

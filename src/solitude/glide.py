@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Gleit-Animation für Schwebekarten.
 
 Ein Glide bewegt ein Widget (die schwebende Karte bzw. Kartenfolge) per

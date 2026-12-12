@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Brett-Anzeige bei Fensteränderungen: feste Kartengröße, kein Überlauf.
 
 Die Karten behalten mit CARD_SCALE immer dieselbe Größe, das Brett sitzt

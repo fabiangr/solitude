@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Zug-Steuerung für Solitude: Gesten, Klicks und Gleiten des Bretts.
 
 Der DragController bündelt, was zwischen Maus/Touch und Spielmodell

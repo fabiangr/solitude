@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Gemeinsame Helfer für die Spielmechanik-Tests (GTK-frei).
 
 Die Testfälle liegen in thematischen Dateien tests/<thema>.py; die

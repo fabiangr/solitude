@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Nachzieh- und Ablagestapel: Ziehen, Klicken, Recycling.
 
 Ein Klick (ohne Bewegung) auf den Nachziehstapel zieht die oberste Karte

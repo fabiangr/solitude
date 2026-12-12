@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """App-Identität: Der Anzeigename ist überall derselbe.
 
 Fenstertitel, Desktop-Eintrag und AppStream zeigen „Solitude"; die

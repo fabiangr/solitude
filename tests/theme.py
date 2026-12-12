@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Design und Theme: Kontraste sichern, System-Theme live nachziehen.
 
 Die Paletten halten die WCAG-2.2-Schwellen, die für die Spielbarkeit

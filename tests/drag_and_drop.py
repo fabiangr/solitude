@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Drag & Drop: Ziehen, Ablegen, Zurücklegen.
 
 Ein Press auf einer offenen Karte nimmt die regelkonforme Folge vom

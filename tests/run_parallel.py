@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Paralleler Test-Runner für tests/should_*.py.
 
 Jeder Testfall läuft in einem eigenen Worker-Prozess (unittest-CLI); die

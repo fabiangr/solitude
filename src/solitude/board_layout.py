@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Brett-Geometrie für Solitude: Grundriss, Platzierung und Layout-Berechnung.
 
 Reine Berechnung ohne GTK-Bezug: das klassische Klondike-Layout (obere

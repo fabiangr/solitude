@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Neues Spiel: Rückfrage je Einstellung.
 
 Der Neu-Button fragt nach, bevor ein laufendes Spiel verworfen wird —

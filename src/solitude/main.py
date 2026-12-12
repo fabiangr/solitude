@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Hauptanwendung: GTK-4.0-Fenster mit Klondike-Darstellung.
 
 Aufbau und Anzeige des Spielbretts; der Spielzustand liegt vollständig

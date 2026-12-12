@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Aufdeck-Regeln: Wann wird eine oberste Karte sichtbar?
 
 reveal_tableau_top deckt die verdeckte oberste Karte einer Spielsäule

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Ablege-Regeln: Wann nimmt ein Stapel eine Folge auf?
 
 Foundations bauen farbgleich aufsteigend (Ass startet, Einzelkarten),

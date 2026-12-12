@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Gemeinsame Basis der Drag-&-Drop-UI-Tests.
 
 Benötigt eine GTK-Anzeige (Display) — andernfalls werden die Tests

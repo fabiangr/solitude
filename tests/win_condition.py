@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Gewinnbedingung: Wann ist das Spiel gewonnen?
 
 Gewonnen ist, wer alle 52 Karten auf die vier Foundations bringt —

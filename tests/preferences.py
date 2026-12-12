@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Einstellungen: Dialog, Bindung und Fallback-Defaults.
 
 Der Präferenzen-Dialog zeigt die beiden Schalter an GSettings gebunden;

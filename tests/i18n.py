@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Internationalisierung: englische Quelle, deutsche Übersetzung, Fallback.
 
 Quellsprache der Texte ist Englisch (die gettext-``msgids``). Damit ist

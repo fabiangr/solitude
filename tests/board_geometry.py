@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Brett-Geometrie: Platzierung, Zentrierung und Säulen-Versätze.
 
 Das Brett hat mit CARD_SCALE die feste Größe, die die min-fit-Skalierung

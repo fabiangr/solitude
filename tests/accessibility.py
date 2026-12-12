@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Barrierefreiheit: Beschriftungen für Screenreader, Zeiger-Rückmeldung.
 
 Karten und Plätze tragen deutsche Beschriftungen — Karte und Lage

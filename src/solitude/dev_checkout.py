@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Fabian Grote
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Erkennung des Quellbaum-Starts (Checkout) für die Dev-Fallbacks.
 
 Beim direkten Start aus dem Checkout (`python -m solitude.main`) fehlen
