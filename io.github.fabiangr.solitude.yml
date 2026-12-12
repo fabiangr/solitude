@@ -49,4 +49,3 @@ modules:
           - flatpak-build
           - build-flatpak
           - repo
-          - memory-bank
