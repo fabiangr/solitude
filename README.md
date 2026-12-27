@@ -279,8 +279,9 @@ Er prüft Metainfo und Desktop-Eintrag, baut im GNOME-SDK das Flatpak-Bundle und
 `solitude-<version>.flatpak` an das GitHub-Release.
 
 Renovate läuft über `.github/workflows/renovate.yml` montags um 02:00 UTC oder manuell
-per `workflow_dispatch`. Dafür muss in den Repository-Secrets `RENOVATE_TOKEN` gesetzt
-sein: ein auf dieses Repository beschränktes Fine-grained Personal Access Token mit
+per `workflow_dispatch`; `.github/renovate-global.json` beschränkt den Lauf explizit auf
+dieses Repository. Dafür muss in den Repository-Secrets `RENOVATE_TOKEN` gesetzt sein:
+ein auf dieses Repository beschränktes Fine-grained Personal Access Token mit
 Schreibrechten für Contents, Issues, Pull requests und Workflows. Der Workflows-Zugriff
 ist nötig, damit Renovate auch GitHub-Actions in Workflow-Dateien aktualisieren kann.
 
