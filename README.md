@@ -278,6 +278,12 @@ Der Release-Workflow `.github/workflows/release.yml` läuft bei einem Tag `v*`:
 Er prüft Metainfo und Desktop-Eintrag, baut im GNOME-SDK das Flatpak-Bundle und hängt
 `solitude-<version>.flatpak` an das GitHub-Release.
 
+Renovate läuft über `.github/workflows/renovate.yml` montags um 02:00 UTC oder manuell
+per `workflow_dispatch`. Dafür muss in den Repository-Secrets `RENOVATE_TOKEN` gesetzt
+sein: ein auf dieses Repository beschränktes Fine-grained Personal Access Token mit
+Schreibrechten für Contents, Issues, Pull requests und Workflows. Der Workflows-Zugriff
+ist nötig, damit Renovate auch GitHub-Actions in Workflow-Dateien aktualisieren kann.
+
 ## Fehlerbehebung
 
 | Symptom | Ursache und Lösung |
